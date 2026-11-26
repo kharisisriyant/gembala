@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
+    "dev": "pnpm --filter @gembala/shared build && pnpm -r --parallel dev",
     "dev:web": "pnpm --filter @gembala/web dev",
     "dev:api": "pnpm --filter @gembala/api dev",
     "db:up": "docker compose up -d"
