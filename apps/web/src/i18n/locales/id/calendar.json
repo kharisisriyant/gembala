@@ -1,0 +1,28 @@
+{
+  "page": {
+    "title": "Kalender",
+    "subtitle": "Lihat acara dan penggunaan ruangan sekilas."
+  },
+  "nav": {
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "today": "Hari ini",
+    "pick": "Pilih tanggal"
+  },
+  "views": {
+    "month": "Bulan",
+    "week": "Minggu",
+    "day": "Hari",
+    "agenda": "Agenda",
+    "rooms": "Penggunaan ruangan"
+  },
+  "more": "+{{count}} lagi",
+  "rooms": {
+    "room": "Ruangan",
+    "empty": "Belum ada ruangan aktif."
+  },
+  "agenda": {
+    "empty": "Tidak ada acara bulan ini.",
+    "public": "Publik"
+  }
+}

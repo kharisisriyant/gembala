@@ -1,0 +1,28 @@
+{
+  "page": {
+    "title": "Calendar",
+    "subtitle": "See events and room usage at a glance."
+  },
+  "nav": {
+    "prev": "Previous",
+    "next": "Next",
+    "today": "Today",
+    "pick": "Pick a date"
+  },
+  "views": {
+    "month": "Month",
+    "week": "Week",
+    "day": "Day",
+    "agenda": "Agenda",
+    "rooms": "Room usage"
+  },
+  "more": "+{{count}} more",
+  "rooms": {
+    "room": "Room",
+    "empty": "No active rooms yet."
+  },
+  "agenda": {
+    "empty": "No events this month.",
+    "public": "Public"
+  }
+}

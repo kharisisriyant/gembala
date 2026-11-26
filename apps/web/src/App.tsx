@@ -11,6 +11,7 @@ import { MembersPage } from "@/pages/members"
 import { TagsPage } from "@/pages/tags"
 import { RoomsPage } from "@/pages/rooms"
 import { EventsPage } from "@/pages/events"
+import { CalendarPage } from "@/pages/calendar"
 import { SchedulingPage } from "@/pages/scheduling"
 import { SchedulingSettingsPage } from "@/pages/scheduling-settings"
 import { InvitesPage } from "@/pages/invites"
@@ -101,6 +102,14 @@ export default function App() {
             element={
               <RequirePermission resource="tags" action="read">
                 <TagsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/calendar"
+            element={
+              <RequirePermission resource="events" action="read">
+                <CalendarPage />
               </RequirePermission>
             }
           />
