@@ -9,6 +9,7 @@ import {
   Tags,
   MailPlus,
   Send,
+  Calendar,
   CalendarDays,
   CalendarClock,
   CalendarSync,
@@ -57,6 +58,7 @@ const congregationNav: NavItem[] = [
 
 const servicesNav: NavItem[] = [
   { titleKey: "nav.scheduling", to: "/scheduling", icon: CalendarClock, permission: { resource: "scheduling", action: "read" } },
+  { titleKey: "nav.calendar", to: "/calendar", icon: Calendar, permission: { resource: "events", action: "read" } },
   { titleKey: "nav.events", to: "/events", icon: CalendarDays, permission: { resource: "events", action: "read" } },
   { titleKey: "nav.rooms", to: "/rooms", icon: DoorOpen, permission: { resource: "rooms", action: "read" } },
 ]

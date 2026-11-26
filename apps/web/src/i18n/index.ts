@@ -13,6 +13,8 @@ import membersEn from "./locales/en/members.json"
 import membersId from "./locales/id/members.json"
 import eventsEn from "./locales/en/events.json"
 import eventsId from "./locales/id/events.json"
+import calendarEn from "./locales/en/calendar.json"
+import calendarId from "./locales/id/calendar.json"
 import schedulingEn from "./locales/en/scheduling.json"
 import schedulingId from "./locales/id/scheduling.json"
 import groupsEn from "./locales/en/groups.json"
@@ -63,6 +65,7 @@ void i18n
         dashboard: dashboardEn,
         members: membersEn,
         events: eventsEn,
+        calendar: calendarEn,
         scheduling: schedulingEn,
         groups: groupsEn,
         rooms: roomsEn,
@@ -85,6 +88,7 @@ void i18n
         dashboard: dashboardId,
         members: membersId,
         events: eventsId,
+        calendar: calendarId,
         scheduling: schedulingId,
         groups: groupsId,
         rooms: roomsId,
