@@ -6,15 +6,23 @@
   "nav": {
     "prev": "Sebelumnya",
     "next": "Berikutnya",
-    "today": "Hari ini"
+    "today": "Hari ini",
+    "pick": "Pilih tanggal"
   },
   "views": {
-    "events": "Acara",
+    "month": "Bulan",
+    "week": "Minggu",
+    "day": "Hari",
+    "agenda": "Agenda",
     "rooms": "Penggunaan ruangan"
   },
   "more": "+{{count}} lagi",
   "rooms": {
     "room": "Ruangan",
     "empty": "Belum ada ruangan aktif."
+  },
+  "agenda": {
+    "empty": "Tidak ada acara bulan ini.",
+    "public": "Publik"
   }
 }
