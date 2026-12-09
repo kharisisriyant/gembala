@@ -52,20 +52,20 @@ Respond concisely. The user is a church leader messaging from Telegram.`
 
 type ChatTurn = { role: "user" | "assistant"; content: string }
 
-type OpenRouterToolCall = {
+type LlmToolCall = {
   id: string
   type: "function"
   function: { name: string; arguments: string }
 }
 
-type OpenRouterMessage =
+type LlmMessage =
   | { role: "system" | "user"; content: string }
-  | { role: "assistant"; content: string | null; tool_calls?: OpenRouterToolCall[] }
+  | { role: "assistant"; content: string | null; tool_calls?: LlmToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string }
 
-type OpenRouterResponse = {
+type LlmResponse = {
   choices: {
-    message: { role: "assistant"; content: string | null; tool_calls?: OpenRouterToolCall[] }
+    message: { role: "assistant"; content: string | null; tool_calls?: LlmToolCall[] }
   }[]
 }
 
@@ -73,6 +73,7 @@ type OpenRouterResponse = {
 export class TelegramAgentService {
   private readonly logger = new Logger("TelegramAgent")
   private readonly apiKey?: string
+  private readonly baseUrl: string
   private readonly model: string
   private readonly history = new Map<string, ChatTurn[]>()
 
@@ -87,8 +88,9 @@ export class TelegramAgentService {
     // -> TelegramModule is already an import chain, so importing it here would be a cycle.
     private readonly moduleRef: ModuleRef,
   ) {
-    this.apiKey = this.config.get<string>("OPENROUTER_API_KEY")
-    this.model = this.config.get<string>("OPENROUTER_MODEL") ?? "anthropic/claude-sonnet-4.5"
+    this.apiKey = this.config.get<string>("LLM_API_KEY")
+    this.baseUrl = (this.config.get<string>("LLM_BASE_URL") ?? "https://router.ariaseta.com/v1").replace(/\/+$/, "")
+    this.model = this.config.get<string>("LLM_MODEL") ?? "claude-sonnet-5"
   }
 
   get isConfigured(): boolean {
@@ -97,20 +99,20 @@ export class TelegramAgentService {
 
   async processMessage(auth: AuthContext, chatId: string, userText: string): Promise<string> {
     const history = this.history.get(chatId) ?? []
-    const messages: OpenRouterMessage[] = [
+    const messages: LlmMessage[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...history.map((h): OpenRouterMessage => ({ role: h.role, content: h.content })),
+      ...history.map((h): LlmMessage => ({ role: h.role, content: h.content })),
       { role: "user", content: userText },
     ]
 
     let reply = "Sorry, I couldn't process that."
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      let response: OpenRouterResponse
+      let response: LlmResponse
       try {
-        response = await this.callOpenRouter(messages)
+        response = await this.callLlm(messages)
       } catch (err) {
-        this.logger.error(`OpenRouter request failed: ${err instanceof Error ? err.message : String(err)}`)
+        this.logger.error(`LLM request failed: ${err instanceof Error ? err.message : String(err)}`)
         return "Sorry, something went wrong. Please try again."
       }
 
@@ -138,8 +140,8 @@ export class TelegramAgentService {
     return reply
   }
 
-  private async callOpenRouter(messages: OpenRouterMessage[]): Promise<OpenRouterResponse> {
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  private async callLlm(messages: LlmMessage[]): Promise<LlmResponse> {
+    const res = await fetch(`${this.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -147,8 +149,8 @@ export class TelegramAgentService {
       },
       body: JSON.stringify({ model: this.model, messages, tools: TELEGRAM_TOOLS }),
     })
-    if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${await res.text()}`)
-    return (await res.json()) as OpenRouterResponse
+    if (!res.ok) throw new Error(`LLM ${res.status}: ${await res.text()}`)
+    return (await res.json()) as LlmResponse
   }
 
   private get careRequests(): CareRequestsService {
