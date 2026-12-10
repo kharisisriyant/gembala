@@ -20,6 +20,7 @@ function makeAuth(permissions: string[] = [], isSystemAdmin = false): AuthContex
     membershipId: "ms-1",
     roles: [],
     isSystemAdmin,
+    isPlatformAdmin: false,
     permissions: new Set(permissions),
     scopeTagNames: ["youth"],
   }

@@ -51,16 +51,11 @@ export class AuthService {
   }
 
   meFromContext(auth: AuthContext): MeResponse {
-    return { user: { id: auth.userId, name: auth.userName, email: auth.userEmail }, org: { id: auth.orgId, name: auth.orgName }, roles: auth.roles, isSystemAdmin: auth.isSystemAdmin, isPlatformAdmin: this.isPlatformAdmin(auth), permissions: [...auth.permissions], scopeTags: auth.scopeTagNames }
-  }
-
-  private isPlatformAdmin(auth: AuthContext): boolean {
-    const emails = this.config.get<string>("PLATFORM_ADMIN_EMAILS", "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)
-    return auth.isSystemAdmin && emails.includes(auth.userEmail.toLowerCase())
+    return { user: { id: auth.userId, name: auth.userName, email: auth.userEmail }, org: { id: auth.orgId, name: auth.orgName }, roles: auth.roles, isSystemAdmin: auth.isSystemAdmin, isPlatformAdmin: auth.isPlatformAdmin, permissions: [...auth.permissions], scopeTags: auth.scopeTagNames }
   }
 
   async createOrganizationInvite(auth: AuthContext, input: OrganizationInviteCreateInput): Promise<OrganizationInviteResponse> {
-    if (!this.isPlatformAdmin(auth)) throw new ForbiddenException("platform admin access required")
+    if (!auth.isPlatformAdmin) throw new ForbiddenException("platform admin access required")
     const email = input.email.toLowerCase()
     if (await this.auth.findUserIdByEmail(email)) throw new ConflictException("an account with this email already exists")
     const token = randomBytes(32).toString("hex"); const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)

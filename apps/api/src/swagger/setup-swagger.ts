@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common"
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from "@nestjs/swagger"
 import { cleanupOpenApiDoc } from "nestjs-zod"
-import { X_PERMISSION, X_PUBLIC, X_SYSTEM_ADMIN } from "./extensions"
+import { X_PERMISSION, X_PLATFORM_ADMIN, X_PUBLIC, X_SYSTEM_ADMIN } from "./extensions"
 
 const STATUS_TEXT: Record<string, string> = {
   "200": "OK",
@@ -47,11 +47,13 @@ function annotateSecurity(document: OpenAPIObject): void {
       const isPublic = op[X_PUBLIC] === true
       const permission = op[X_PERMISSION] as string | undefined
       const systemAdmin = op[X_SYSTEM_ADMIN] === true
+      const platformAdmin = op[X_PLATFORM_ADMIN] === true
 
       const notes: string[] = []
       if (isPublic) notes.push("**Public** — no authentication required.")
       if (permission) notes.push(`Requires permission \`${permission}\`.`)
       if (systemAdmin) notes.push("Requires the **system admin** role.")
+      if (platformAdmin) notes.push("Requires a **platform admin** (system admin listed in PLATFORM_ADMIN_EMAILS).")
       if (notes.length) op.description = [op.description, notes.join(" ")].filter(Boolean).join("\n\n")
 
       // Only DTO-backed bodies go through the ZodValidationPipe.
@@ -68,7 +70,7 @@ function annotateSecurity(document: OpenAPIObject): void {
       if (!isPublic) {
         op.responses ??= {}
         op.responses["401"] ??= { description: "Missing, invalid, or expired bearer token" }
-        if (permission || systemAdmin) {
+        if (permission || systemAdmin || platformAdmin) {
           op.responses["403"] ??= { description: "Caller lacks the required permission or scope" }
         }
       }

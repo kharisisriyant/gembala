@@ -25,7 +25,7 @@ describe("AuthContextService", () => {
 
   beforeEach(() => {
     repo = makeRepo()
-    service = new AuthContextService(repo)
+    service = new AuthContextService(repo, { get: () => " Boss@x.org , other@y.org" } as any)
   })
 
   it("returns null for an unknown user", async () => {
@@ -69,5 +69,27 @@ describe("AuthContextService", () => {
 
     expect(repo.permissionsForRoleIds).not.toHaveBeenCalled()
     expect(result?.permissions.size).toBe(0)
+  })
+
+  describe("isPlatformAdmin", () => {
+    it("is true for a system admin listed in PLATFORM_ADMIN_EMAILS (case and spaces ignored)", async () => {
+      repo.findUserMembershipOrg.mockResolvedValue({ ...baseRow, userEmail: "boss@x.org" } as any)
+      repo.rolesForMembership.mockResolvedValue([{ id: "r1", name: "Admin", isSystemAdmin: true }] as any)
+      expect((await service.load("u1"))?.isPlatformAdmin).toBe(true)
+    })
+
+    it("is false for a listed email without the system admin role", async () => {
+      repo.findUserMembershipOrg.mockResolvedValue({ ...baseRow, userEmail: "boss@x.org" } as any)
+      repo.rolesForMembership.mockResolvedValue([{ id: "r1", name: "Leader", isSystemAdmin: false }] as any)
+      repo.permissionsForRoleIds.mockResolvedValue([] as any)
+      repo.scopeTagNamesForMembership.mockResolvedValue([] as any)
+      expect((await service.load("u1"))?.isPlatformAdmin).toBe(false)
+    })
+
+    it("is false for a system admin who is not listed", async () => {
+      repo.findUserMembershipOrg.mockResolvedValue(baseRow as any)
+      repo.rolesForMembership.mockResolvedValue([{ id: "r1", name: "Admin", isSystemAdmin: true }] as any)
+      expect((await service.load("u1"))?.isPlatformAdmin).toBe(false)
+    })
   })
 })

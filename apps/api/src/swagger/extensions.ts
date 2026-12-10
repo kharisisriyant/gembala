@@ -4,3 +4,4 @@
 export const X_PUBLIC = "x-public"
 export const X_PERMISSION = "x-required-permission"
 export const X_SYSTEM_ADMIN = "x-system-admin"
+export const X_PLATFORM_ADMIN = "x-platform-admin"

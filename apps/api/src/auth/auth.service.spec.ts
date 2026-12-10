@@ -91,20 +91,15 @@ describe("AuthService", () => {
   })
 
   describe("organization invites", () => {
-    const ctx = { userId: "operator", userEmail: "owner@example.com", isSystemAdmin: true } as any
+    // Who counts as a platform admin is decided in AuthContextService (see its spec).
+    const ctx = { userId: "operator", userEmail: "owner@example.com", isSystemAdmin: true, isPlatformAdmin: true } as any
 
     it("denies ordinary organization admins", async () => {
-      await expect(service.createOrganizationInvite(ctx, { email: "new@example.com" })).rejects.toThrow(ForbiddenException)
+      await expect(service.createOrganizationInvite({ ...ctx, isPlatformAdmin: false }, { email: "new@example.com" })).rejects.toThrow(ForbiddenException)
       expect(auth.insertOrganizationInvite).not.toHaveBeenCalled()
     })
 
-    it("denies allowlisted users without the organization admin role", async () => {
-      config.get.mockReturnValue("owner@example.com")
-      await expect(service.createOrganizationInvite({ ...ctx, isSystemAdmin: false }, { email: "new@example.com" })).rejects.toThrow(ForbiddenException)
-    })
-
     it("issues an email-bound link and stores only its hash", async () => {
-      config.get.mockReturnValue(" OWNER@example.com ")
       auth.insertOrganizationInvite.mockResolvedValue({ id: "invite" } as any)
       const result = await service.createOrganizationInvite(ctx, { email: "NEW@example.com" })
       const token = new URL(result.url).searchParams.get("token")!
@@ -117,7 +112,6 @@ describe("AuthService", () => {
     })
 
     it("rejects invites for existing accounts", async () => {
-      config.get.mockReturnValue("owner@example.com")
       auth.findUserIdByEmail.mockResolvedValue({ id: "existing" })
       await expect(service.createOrganizationInvite(ctx, { email: "new@example.com" })).rejects.toThrow(ConflictException)
       expect(auth.insertOrganizationInvite).not.toHaveBeenCalled()
