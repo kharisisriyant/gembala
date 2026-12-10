@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common"
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, sql } from "drizzle-orm"
 import { InjectDb, type Db } from "../db/drizzle.module"
 import { aiModels, aiProfileModels, aiProfiles, aiProviders, aiUsage } from "./llm.schema"
 
@@ -15,7 +15,32 @@ export type FallbackLink = {
 
 export type UsageRecord = Omit<typeof aiUsage.$inferInsert, "id" | "createdAt" | "costUsd"> & { costUsd?: number | null }
 
+export type ProviderRow = typeof aiProviders.$inferSelect
+export type ProviderValues = Pick<typeof aiProviders.$inferInsert, "name" | "baseUrl" | "apiKeyEnc" | "apiKeyLast4">
+export type ProviderPatch = Partial<Pick<typeof aiProviders.$inferInsert, "name" | "baseUrl" | "apiKeyEnc" | "apiKeyLast4" | "enabled">>
+
+export type ModelListRow = {
+  id: string
+  providerId: string
+  providerName: string
+  modelId: string
+  label: string | null
+  inputPricePerMtok: number | null
+  outputPricePerMtok: number | null
+  enabled: boolean
+  fallbackPosition: number | null
+}
+export type ModelValues = { providerId: string; modelId: string; label?: string | null; inputPricePerMtok?: number | null; outputPricePerMtok?: number | null }
+export type ModelPatch = { label?: string | null; inputPricePerMtok?: number | null; outputPricePerMtok?: number | null; enabled?: boolean }
+
 const toNumber = (v: string | null) => (v === null ? null : Number(v))
+const toNumeric = (v: number | null | undefined) => (v === undefined ? undefined : v === null ? null : String(v))
+
+// Postgres unique_violation; drizzle may wrap the driver error in `cause`.
+export function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } } | null
+  return e?.code === "23505" || e?.cause?.code === "23505"
+}
 
 @Injectable()
 export class LlmRepository {
@@ -44,5 +69,105 @@ export class LlmRepository {
 
   async insertUsage(row: UsageRecord): Promise<void> {
     await this.db.insert(aiUsage).values({ ...row, costUsd: row.costUsd == null ? null : String(row.costUsd) })
+  }
+
+  listProviders(): Promise<ProviderRow[]> {
+    return this.db.select().from(aiProviders).orderBy(asc(aiProviders.name))
+  }
+
+  async findProvider(id: string): Promise<ProviderRow | undefined> {
+    const [row] = await this.db.select().from(aiProviders).where(eq(aiProviders.id, id))
+    return row
+  }
+
+  async insertProvider(values: ProviderValues): Promise<ProviderRow> {
+    const [row] = await this.db.insert(aiProviders).values(values).returning()
+    return row
+  }
+
+  async updateProvider(id: string, patch: ProviderPatch): Promise<ProviderRow | undefined> {
+    const [row] = await this.db.update(aiProviders).set({ ...patch, updatedAt: new Date() }).where(eq(aiProviders.id, id)).returning()
+    return row
+  }
+
+  async deleteProvider(id: string): Promise<boolean> {
+    const rows = await this.db.delete(aiProviders).where(eq(aiProviders.id, id)).returning({ id: aiProviders.id })
+    return rows.length > 0
+  }
+
+  // Every model with its provider's name and its place in the default profile's fallback order.
+  async listModels(): Promise<ModelListRow[]> {
+    const rows = await this.db
+      .select({
+        id: aiModels.id,
+        providerId: aiModels.providerId,
+        providerName: aiProviders.name,
+        modelId: aiModels.modelId,
+        label: aiModels.label,
+        inputPricePerMtok: aiModels.inputPricePerMtok,
+        outputPricePerMtok: aiModels.outputPricePerMtok,
+        enabled: aiModels.enabled,
+        fallbackPosition: aiProfileModels.position,
+      })
+      .from(aiModels)
+      .innerJoin(aiProviders, eq(aiProviders.id, aiModels.providerId))
+      .leftJoin(
+        aiProfileModels,
+        and(
+          eq(aiProfileModels.modelId, aiModels.id),
+          eq(aiProfileModels.profileId, sql`(select ${aiProfiles.id} from ${aiProfiles} where ${aiProfiles.isDefault})`),
+        ),
+      )
+      .orderBy(asc(aiProviders.name), asc(aiModels.modelId))
+    return rows.map((r) => ({ ...r, inputPricePerMtok: toNumber(r.inputPricePerMtok), outputPricePerMtok: toNumber(r.outputPricePerMtok) }))
+  }
+
+  async findModel(id: string): Promise<ModelListRow | undefined> {
+    return (await this.listModels()).find((m) => m.id === id)
+  }
+
+  async insertModel(values: ModelValues): Promise<{ id: string }> {
+    const [row] = await this.db
+      .insert(aiModels)
+      .values({
+        providerId: values.providerId,
+        modelId: values.modelId,
+        label: values.label ?? null,
+        inputPricePerMtok: toNumeric(values.inputPricePerMtok) ?? null,
+        outputPricePerMtok: toNumeric(values.outputPricePerMtok) ?? null,
+      })
+      .returning({ id: aiModels.id })
+    return row
+  }
+
+  async updateModel(id: string, patch: ModelPatch): Promise<{ id: string } | undefined> {
+    const [row] = await this.db
+      .update(aiModels)
+      .set({
+        label: patch.label,
+        enabled: patch.enabled,
+        inputPricePerMtok: toNumeric(patch.inputPricePerMtok),
+        outputPricePerMtok: toNumeric(patch.outputPricePerMtok),
+        updatedAt: new Date(),
+      })
+      .where(eq(aiModels.id, id))
+      .returning({ id: aiModels.id })
+    return row
+  }
+
+  async deleteModel(id: string): Promise<boolean> {
+    const rows = await this.db.delete(aiModels).where(eq(aiModels.id, id)).returning({ id: aiModels.id })
+    return rows.length > 0
+  }
+
+  async defaultProfile(): Promise<{ id: string; name: string }> {
+    const [row] = await this.db.select({ id: aiProfiles.id, name: aiProfiles.name }).from(aiProfiles).where(eq(aiProfiles.isDefault, true))
+    return row
+  }
+
+  async replaceFallback(profileId: string, modelIds: string[], tx: Db = this.db): Promise<void> {
+    await tx.delete(aiProfileModels).where(eq(aiProfileModels.profileId, profileId))
+    if (modelIds.length === 0) return
+    await tx.insert(aiProfileModels).values(modelIds.map((modelId, position) => ({ profileId, modelId, position })))
   }
 }
