@@ -76,8 +76,9 @@ export class PlatformAiController {
     return this.admin.createProvider(dto)
   }
 
-  @ApiOperation({ summary: "Edit a provider; omit apiKey to keep the stored key" })
+  @ApiOperation({ summary: "Edit a provider; omit apiKey to keep the stored key (a new base URL requires a new apiKey)" })
   @ApiOkResponse({ type: AiProviderResponseDto })
+  @ApiBadRequestResponse({ description: "The base URL changed without a new API key" })
   @ApiNotFoundResponse({ description: "Provider not found" })
   @ApiConflictResponse({ description: "A provider with this name already exists" })
   @ApiServiceUnavailableResponse({ description: NO_ENCRYPTION_KEY })

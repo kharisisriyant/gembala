@@ -79,11 +79,34 @@ describe("LlmAdminService", () => {
       expect(patch.apiKeyLast4).toBe("9999")
     })
 
+    it("requires a new key when the base URL changes, so the stored key never goes to a new host", async () => {
+      repo.findProvider.mockResolvedValue(providerRow())
+      await expect(service().updateProvider("p1", { baseUrl: "https://elsewhere.test/v1" })).rejects.toThrow(
+        new BadRequestException("re-enter the API key when changing the base URL"),
+      )
+      expect(repo.updateProvider).not.toHaveBeenCalled()
+    })
+
+    it("accepts a base URL change together with a new key", async () => {
+      repo.findProvider.mockResolvedValue(providerRow())
+      repo.updateProvider.mockResolvedValue(providerRow({ baseUrl: "https://elsewhere.test/v1" }))
+      await service().updateProvider("p1", { baseUrl: "https://elsewhere.test/v1/", apiKey: "sk-other-1234" })
+      expect(repo.updateProvider.mock.calls[0][1]).toMatchObject({ baseUrl: "https://elsewhere.test/v1", apiKeyLast4: "1234" })
+    })
+
+    it("treats resending the same base URL (trailing slash aside) as no change", async () => {
+      repo.findProvider.mockResolvedValue(providerRow())
+      repo.updateProvider.mockResolvedValue(providerRow())
+      await service().updateProvider("p1", { baseUrl: "https://r.test/v1/", name: "renamed" })
+      expect(repo.updateProvider).toHaveBeenCalled()
+    })
+
     it("rejects an empty key in the request body", () => {
       expect(aiProviderUpdateSchema.safeParse({ apiKey: "" }).success).toBe(false)
     })
 
     it("is not found for an unknown provider", async () => {
+      repo.findProvider.mockResolvedValue(undefined)
       repo.updateProvider.mockResolvedValue(undefined)
       await expect(service().updateProvider("nope", { enabled: false })).rejects.toThrow(NotFoundException)
     })

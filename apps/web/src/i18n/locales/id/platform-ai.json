@@ -35,7 +35,8 @@
       "apiKey": "API key",
       "apiKeyKeep": "Kosongkan untuk tetap memakai key saat ini (berakhiran {{last4}}).",
       "apiKeyHint": "Disimpan terenkripsi. Tidak bisa dilihat lagi setelah disimpan.",
-      "saved": "{{name}} disimpan"
+      "saved": "{{name}} disimpan",
+      "apiKeyRequiredForUrl": "Masukkan API key lagi: base URL baru memerlukannya, agar key yang tersimpan tidak pernah dikirim ke host lain."
     }
   },
   "models": {

@@ -1026,7 +1026,7 @@ export const aiProviderCreateSchema = z.object({
 })
 export type AiProviderCreateInput = z.infer<typeof aiProviderCreateSchema>
 
-// Omit apiKey to keep the stored key.
+// Omit apiKey to keep the stored key; changing baseUrl requires a new apiKey.
 export const aiProviderUpdateSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
   baseUrl: z.string().url().optional(),

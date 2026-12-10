@@ -39,7 +39,15 @@ export class LlmAdminService {
 
   async updateProvider(id: string, input: AiProviderUpdateInput): Promise<AiProviderResponse> {
     const patch: ProviderPatch = { name: input.name, enabled: input.enabled }
-    if (input.baseUrl !== undefined) patch.baseUrl = trimSlash(input.baseUrl)
+    if (input.baseUrl !== undefined) {
+      const current = await this.repo.findProvider(id)
+      if (!current) throw new NotFoundException("provider not found")
+      patch.baseUrl = trimSlash(input.baseUrl)
+      // The stored key must never be sent to a host it wasn't entered for.
+      if (patch.baseUrl !== current.baseUrl && input.apiKey === undefined) {
+        throw new BadRequestException("re-enter the API key when changing the base URL")
+      }
+    }
     if (input.apiKey !== undefined) Object.assign(patch, this.sealKey(input.apiKey))
     const row = await this.unique("a provider with this name already exists", () => this.repo.updateProvider(id, patch))
     if (!row) throw new NotFoundException("provider not found")

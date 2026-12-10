@@ -35,7 +35,8 @@
       "apiKey": "API key",
       "apiKeyKeep": "Leave blank to keep the current key (ends in {{last4}}).",
       "apiKeyHint": "Stored encrypted. It can't be viewed again after saving.",
-      "saved": "{{name}} saved"
+      "saved": "{{name}} saved",
+      "apiKeyRequiredForUrl": "Enter the API key again: a new base URL needs it, so the saved key is never sent to a different host."
     }
   },
   "models": {

@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { useCreateAiProvider, useUpdateAiProvider } from "@/lib/queries"
 
 // Add (provider = null) or edit a provider. On edit the key field starts empty:
-// leaving it blank keeps the stored key.
+// leaving it blank keeps the stored key, unless the base URL changes.
 export function ProviderDialog({ provider, onClose }: { provider: AiProviderResponse | null; onClose: () => void }) {
   const { t } = useTranslation(["platformAi", "common"])
   const create = useCreateAiProvider()
@@ -18,7 +18,10 @@ export function ProviderDialog({ provider, onClose }: { provider: AiProviderResp
   const [baseUrl, setBaseUrl] = useState(provider?.baseUrl ?? "")
   const [apiKey, setApiKey] = useState("")
   const pending = create.isPending || update.isPending
-  const canSave = name.trim() !== "" && baseUrl.trim() !== "" && (provider !== null || apiKey !== "")
+  // A key is only kept for the host it was entered for, so a new URL needs it again.
+  const urlChanged = provider !== null && baseUrl.trim().replace(/\/+$/, "") !== provider.baseUrl
+  const keyRequired = provider === null || urlChanged
+  const canSave = name.trim() !== "" && baseUrl.trim() !== "" && (!keyRequired || apiKey !== "")
 
   const save = async () => {
     try {
@@ -73,7 +76,11 @@ export function ProviderDialog({ provider, onClose }: { provider: AiProviderResp
               onChange={(e) => setApiKey(e.target.value)}
             />
             <p className="text-muted-foreground text-xs">
-              {provider ? t("providers.form.apiKeyKeep", { last4: provider.apiKeyLast4 }) : t("providers.form.apiKeyHint")}
+              {provider === null
+                ? t("providers.form.apiKeyHint")
+                : urlChanged
+                  ? t("providers.form.apiKeyRequiredForUrl")
+                  : t("providers.form.apiKeyKeep", { last4: provider.apiKeyLast4 })}
             </p>
           </div>
           <DialogFooter>
