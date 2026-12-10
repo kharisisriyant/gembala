@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { JwtService } from "@nestjs/jwt"
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto"
+import { randomBytes } from "node:crypto"
+import { SecretBox } from "../common/secret-box"
 
 export type GoogleOAuthPurpose = "signin" | "calendar"
 export type GoogleProfile = { sub: string; email: string; emailVerified: boolean; name: string }
@@ -122,22 +123,16 @@ export class GoogleOAuthService {
     return data
   }
 
-  // AES-256-GCM for refresh tokens at rest; stored as iv.tag.ciphertext (base64url).
-  private key(): Buffer {
-    return createHash("sha256").update(this.config.getOrThrow<string>("GOOGLE_TOKEN_ENCRYPTION_KEY")).digest()
+  // Refresh tokens at rest; see SecretBox. Built lazily: the key env var is optional.
+  private box(): SecretBox {
+    return new SecretBox(this.config.getOrThrow<string>("GOOGLE_TOKEN_ENCRYPTION_KEY"))
   }
 
   encrypt(plain: string): string {
-    const iv = randomBytes(12)
-    const cipher = createCipheriv("aes-256-gcm", this.key(), iv)
-    const data = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()])
-    return [iv, cipher.getAuthTag(), data].map((part) => part.toString("base64url")).join(".")
+    return this.box().encrypt(plain)
   }
 
   decrypt(stored: string): string {
-    const [iv, tag, data] = stored.split(".").map((part) => Buffer.from(part, "base64url"))
-    const decipher = createDecipheriv("aes-256-gcm", this.key(), iv)
-    decipher.setAuthTag(tag)
-    return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8")
+    return this.box().decrypt(stored)
   }
 }
