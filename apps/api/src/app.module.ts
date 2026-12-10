@@ -28,6 +28,7 @@ import { DigestModule } from "./digest/digest.module"
 import { RemindersModule } from "./reminders/reminders.module"
 import { NotificationsModule } from "./notifications/notifications.module"
 import { GoogleModule } from "./google/google.module"
+import { LlmModule } from "./llm/llm.module"
 import { ScheduleModule } from "@nestjs/schedule"
 
 @Module({
@@ -67,6 +68,7 @@ import { ScheduleModule } from "@nestjs/schedule"
     NotificationsModule,
     RemindersModule,
     GoogleModule,
+    LlmModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },
