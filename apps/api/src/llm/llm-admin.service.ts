@@ -103,7 +103,8 @@ export class LlmAdminService {
     for (const id of modelIds) {
       const model = models.get(id)
       if (!model) throw new BadRequestException(`unknown model ${id}`)
-      if (!model.enabled) throw new BadRequestException(`model ${model.modelId} is disabled`)
+      // A model disabled while in the order may stay (the gateway skips it); it can't be newly added.
+      if (!model.enabled && model.fallbackPosition === null) throw new BadRequestException(`model ${model.modelId} is disabled`)
     }
     const profile = await this.repo.defaultProfile()
     await this.db.transaction((tx) => this.repo.replaceFallback(profile.id, modelIds, tx))

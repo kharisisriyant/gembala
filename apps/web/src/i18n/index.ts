@@ -40,6 +40,8 @@ import notificationsEn from "./locales/en/notifications.json"
 import notificationsId from "./locales/id/notifications.json"
 import googleEn from "./locales/en/google.json"
 import googleId from "./locales/id/google.json"
+import platformAiEn from "./locales/en/platform-ai.json"
+import platformAiId from "./locales/id/platform-ai.json"
 import legalEn from "./locales/en/legal.json"
 import legalId from "./locales/id/legal.json"
 import rosterEn from "./locales/en/roster.json"
@@ -61,6 +63,7 @@ void i18n
         roster: rosterEn,
         "not-found": notFoundEn,
         google: googleEn,
+        platformAi: platformAiEn,
         landing: landingEn,
         dashboard: dashboardEn,
         members: membersEn,
@@ -101,6 +104,7 @@ void i18n
         journey: journeyId,
         notifications: notificationsId,
         google: googleId,
+        platformAi: platformAiId,
       },
     },
     fallbackLng: "id",

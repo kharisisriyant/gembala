@@ -1,7 +1,7 @@
 import { Routes, Route } from "react-router-dom"
 import { Toaster } from "@/components/ui/sonner"
 import { SheepParade } from "@/components/sheep-parade"
-import { AuthProvider, RequireAuth, RequirePermission, RequireSystemAdmin } from "@/lib/auth"
+import { AuthProvider, RequireAuth, RequirePermission, RequirePlatformAdmin, RequireSystemAdmin } from "@/lib/auth"
 import { Layout } from "@/components/layout"
 import { DashboardPage } from "@/pages/dashboard"
 import { LandingPage } from "@/pages/landing"
@@ -20,6 +20,7 @@ import { TeamPage } from "@/pages/team"
 import { ProfilePage } from "@/pages/profile"
 import { TelegramPage } from "@/pages/telegram"
 import { GoogleCalendarPage } from "@/pages/google-calendar"
+import { PlatformAiPage } from "@/pages/platform-ai"
 import { CareRequestsPage } from "@/pages/care-requests"
 import { UnsubscribePage } from "@/pages/unsubscribe"
 import { RosterRespondPage } from "@/pages/roster-respond"
@@ -175,6 +176,14 @@ export default function App() {
               <RequireSystemAdmin>
                 <GoogleCalendarPage />
               </RequireSystemAdmin>
+            }
+          />
+          <Route
+            path="/platform/ai"
+            element={
+              <RequirePlatformAdmin>
+                <PlatformAiPage />
+              </RequirePlatformAdmin>
             }
           />
           <Route path="/profile" element={<ProfilePage />} />

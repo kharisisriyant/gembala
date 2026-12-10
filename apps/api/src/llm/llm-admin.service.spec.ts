@@ -166,6 +166,12 @@ describe("LlmAdminService", () => {
       expect(result.models.map((m) => m.id)).toEqual([ID_B, ID_A])
     })
 
+    it("keeps a model that was disabled after joining the order, so the rest can still be reordered", async () => {
+      repo.listModels.mockResolvedValue([modelRow(ID_A, { fallbackPosition: 0 }), modelRow(ID_B, { enabled: false, fallbackPosition: 1 })])
+      await service().setFallback([ID_B, ID_A])
+      expect(repo.replaceFallback).toHaveBeenCalledWith("prof", [ID_B, ID_A], tx)
+    })
+
     it.each([
       ["a duplicate", [ID_A, ID_A]],
       ["an unknown model", [ID_A, "dddddddd-dddd-4ddd-8ddd-dddddddddddd"]],

@@ -20,7 +20,8 @@
     "congregation": "Congregation",
     "services": "Services & Events",
     "administration": "Administration",
-    "googleCalendar": "Google Calendar"
+    "googleCalendar": "Google Calendar",
+    "platformAi": "AI providers"
   },
   "sidebar": {
     "tagline": "Shepherd your people"
