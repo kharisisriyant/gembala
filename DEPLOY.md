@@ -36,6 +36,7 @@ environment that points at a different API host (staging vs production).
 | `TELEGRAM_WEBHOOK_SECRET` | letters, digits, `_` and `-` only. Registered with Telegram as `secret_token`; the webhook (`POST /api/telegram/webhook`) rejects requests without the matching `X-Telegram-Bot-Api-Secret-Token` header |
 | `REDIS_URL` | `redis://redis:6379` (compose service by default; managed Redis works by changing this only) |
 | `NOTIFICATIONS_WORKERS` | `true` to run the notification relay and workers in this process |
+| `AI_KEYS_ENCRYPTION_KEY` | 32+ random chars; encrypts AI provider API keys at rest. Providers, models and the fallback order are then managed by platform admins at `/platform/ai`. Unset = the Telegram assistant replies "not configured yet". Changing it makes stored keys unreadable: re-enter them on that page |
 
 **web (build-time only)**
 

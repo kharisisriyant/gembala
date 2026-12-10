@@ -35,7 +35,7 @@ describe("TelegramService", () => {
     links = makeRepo()
     config = { get: jest.fn() } as any
     authContext = { load: jest.fn() } as any
-    agent = { isConfigured: false, processMessage: jest.fn() } as any
+    agent = { processMessage: jest.fn() } as any
     service = new TelegramService(links, config, authContext, agent)
   })
 
@@ -120,6 +120,17 @@ describe("TelegramService", () => {
         sent.push(JSON.parse(init.body))
         return { ok: true, status: 200, statusText: "ok", json: async () => ({ ok: true, result: { message_id: 1 } }) }
       }) as any
+    })
+
+    it("replies to a linked chat with whatever the agent answers", async () => {
+      links.findActiveLinkByChatId.mockResolvedValue({ userId: "u1" } as any)
+      authContext.load.mockResolvedValue({ userId: "u1" } as any)
+      agent.processMessage.mockResolvedValue("The AI assistant isn't configured yet.")
+
+      await service.handleUpdate({ message: { text: "hello", chat: { id: 42, type: "private" } } })
+
+      expect(agent.processMessage).toHaveBeenCalledWith({ userId: "u1" }, "42", "hello")
+      expect(sent.at(-1)).toMatchObject({ chat_id: "42", text: "The AI assistant isn't configured yet." })
     })
 
     it("ignores group chats (TG-11)", async () => {

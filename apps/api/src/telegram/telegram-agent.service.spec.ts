@@ -82,9 +82,8 @@ describe("TelegramAgentService.dispatchTool", () => {
     care = { list: jest.fn(), create: jest.fn() }
     notes = { create: jest.fn() }
     moduleRef = { get: jest.fn().mockReturnValue(care) }
-    const config = { get: jest.fn() }
     agent = new TelegramAgentService(
-      config as any,
+      { complete: jest.fn() } as any,
       members as any,
       groups as any,
       attendance as any,
@@ -402,5 +401,50 @@ describe("TelegramAgentService.dispatchTool", () => {
       const res = await call(leader, "add_note", { member_id: MEMBER_C, body: "x" })
       expect(res).toEqual({ error: "member not found" })
     })
+  })
+})
+
+describe("TelegramAgentService.processMessage", () => {
+  const auth = makeAuth(["members:read"])
+  let gateway: { complete: jest.Mock }
+  let members: { list: jest.Mock }
+  let agent: TelegramAgentService
+
+  beforeEach(() => {
+    gateway = { complete: jest.fn() }
+    members = { list: jest.fn().mockResolvedValue([]) }
+    agent = new TelegramAgentService(gateway as any, members as any, {} as any, {} as any, {} as any, {} as any, { get: jest.fn() } as any)
+  })
+
+  it("says the assistant isn't configured and keeps no history", async () => {
+    gateway.complete.mockResolvedValue({ ok: false, reason: "not_configured" })
+    expect(await agent.processMessage(auth, "chat-1", "hi")).toBe("The AI assistant isn't configured yet.")
+
+    gateway.complete.mockResolvedValue({ ok: true, message: { role: "assistant", content: "Hello" } })
+    await agent.processMessage(auth, "chat-1", "again")
+    const messages = gateway.complete.mock.calls[1][0].messages
+    expect(messages.map((m: { role: string }) => m.role)).toEqual(["system", "user"])
+  })
+
+  it("apologises when every model failed", async () => {
+    gateway.complete.mockResolvedValue({ ok: false, reason: "all_failed" })
+    expect(await agent.processMessage(auth, "chat-1", "hi")).toBe("Sorry, something went wrong. Please try again.")
+  })
+
+  it("runs the tool loop through the gateway, attributing each call to the org and user", async () => {
+    gateway.complete
+      .mockResolvedValueOnce({
+        ok: true,
+        message: { role: "assistant", content: null, tool_calls: [{ id: "t1", type: "function", function: { name: "list_members", arguments: "{}" } }] },
+      })
+      .mockResolvedValueOnce({ ok: true, message: { role: "assistant", content: "No members found." } })
+
+    expect(await agent.processMessage(auth, "chat-1", "who?")).toBe("No members found.")
+    expect(gateway.complete).toHaveBeenCalledTimes(2)
+    for (const call of gateway.complete.mock.calls) {
+      expect(call[1]).toEqual({ orgId: "org-1", userId: "user-1", feature: "telegram" })
+      expect(call[0].tools).toBe(TELEGRAM_TOOLS)
+    }
+    expect(gateway.complete.mock.calls[1][0].messages.at(-1)).toMatchObject({ role: "tool", tool_call_id: "t1" })
   })
 })

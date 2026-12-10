@@ -1,5 +1,4 @@
-import { ForbiddenException, Injectable, Logger } from "@nestjs/common"
-import { ConfigService } from "@nestjs/config"
+import { ForbiddenException, Injectable } from "@nestjs/common"
 import { ModuleRef } from "@nestjs/core"
 import { z } from "zod"
 import {
@@ -22,6 +21,8 @@ import { AttendanceService } from "../groups/attendance.service"
 import { CareRequestsService } from "../care-requests/care-requests.service"
 import { PastoralNotesService } from "../pastoral-notes/pastoral-notes.service"
 import { ABSENCE_THRESHOLD, absenceItems, birthdaysWithin } from "../attention/attention"
+import { LlmGateway } from "../llm/llm-gateway"
+import type { ChatMessage } from "../llm/llm.types"
 import { TELEGRAM_TOOLS } from "./telegram-tools"
 
 const HISTORY_LIMIT = 20 // last 10 user/assistant turns
@@ -50,35 +51,17 @@ If a tool returns an error saying a permission is missing, tell the user their r
 For ambiguous member or group names, list the matches and ask which one.
 Respond concisely. The user is a church leader messaging from Telegram.`
 
+const NOT_CONFIGURED_REPLY = "The AI assistant isn't configured yet."
+const FAILED_REPLY = "Sorry, something went wrong. Please try again."
+
 type ChatTurn = { role: "user" | "assistant"; content: string }
-
-type LlmToolCall = {
-  id: string
-  type: "function"
-  function: { name: string; arguments: string }
-}
-
-type LlmMessage =
-  | { role: "system" | "user"; content: string }
-  | { role: "assistant"; content: string | null; tool_calls?: LlmToolCall[] }
-  | { role: "tool"; tool_call_id: string; content: string }
-
-type LlmResponse = {
-  choices: {
-    message: { role: "assistant"; content: string | null; tool_calls?: LlmToolCall[] }
-  }[]
-}
 
 @Injectable()
 export class TelegramAgentService {
-  private readonly logger = new Logger("TelegramAgent")
-  private readonly apiKey?: string
-  private readonly baseUrl: string
-  private readonly model: string
   private readonly history = new Map<string, ChatTurn[]>()
 
   constructor(
-    private readonly config: ConfigService,
+    private readonly llm: LlmGateway,
     private readonly members: MembersService,
     private readonly groups: GroupsService,
     private readonly attendance: AttendanceService,
@@ -87,37 +70,25 @@ export class TelegramAgentService {
     // CareRequestsService is resolved lazily: CareRequestsModule -> NotificationsModule
     // -> TelegramModule is already an import chain, so importing it here would be a cycle.
     private readonly moduleRef: ModuleRef,
-  ) {
-    this.apiKey = this.config.get<string>("LLM_API_KEY")
-    this.baseUrl = (this.config.get<string>("LLM_BASE_URL") ?? "https://router.ariaseta.com/v1").replace(/\/+$/, "")
-    this.model = this.config.get<string>("LLM_MODEL") ?? "claude-sonnet-5"
-  }
-
-  get isConfigured(): boolean {
-    return Boolean(this.apiKey)
-  }
+  ) {}
 
   async processMessage(auth: AuthContext, chatId: string, userText: string): Promise<string> {
     const history = this.history.get(chatId) ?? []
-    const messages: LlmMessage[] = [
+    const messages: ChatMessage[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...history.map((h): LlmMessage => ({ role: h.role, content: h.content })),
+      ...history.map((h): ChatMessage => ({ role: h.role, content: h.content })),
       { role: "user", content: userText },
     ]
 
     let reply = "Sorry, I couldn't process that."
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      let response: LlmResponse
-      try {
-        response = await this.callLlm(messages)
-      } catch (err) {
-        this.logger.error(`LLM request failed: ${err instanceof Error ? err.message : String(err)}`)
-        return "Sorry, something went wrong. Please try again."
-      }
-
-      const message = response.choices?.[0]?.message
-      if (!message) break
+      const result = await this.llm.complete(
+        { messages, tools: TELEGRAM_TOOLS },
+        { orgId: auth.orgId, userId: auth.userId, feature: "telegram" },
+      )
+      if (!result.ok) return result.reason === "not_configured" ? NOT_CONFIGURED_REPLY : FAILED_REPLY
+      const { message } = result
 
       if (!message.tool_calls || message.tool_calls.length === 0) {
         reply = message.content ?? reply
@@ -138,19 +109,6 @@ export class TelegramAgentService {
     this.history.set(chatId, history)
 
     return reply
-  }
-
-  private async callLlm(messages: LlmMessage[]): Promise<LlmResponse> {
-    const res = await fetch(`${this.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.apiKey}`,
-      },
-      body: JSON.stringify({ model: this.model, messages, tools: TELEGRAM_TOOLS }),
-    })
-    if (!res.ok) throw new Error(`LLM ${res.status}: ${await res.text()}`)
-    return (await res.json()) as LlmResponse
   }
 
   private get careRequests(): CareRequestsService {
