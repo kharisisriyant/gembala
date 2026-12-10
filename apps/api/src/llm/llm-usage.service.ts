@@ -39,7 +39,8 @@ function toRows(rows: UsageAggregate[]): AiUsageRow[] {
   return rows
     .map((r) => ({
       key: r.key ?? "deleted",
-      label: r.label ?? "Deleted user",
+      // Usage by a since-deleted user: key "deleted", label left for the client to localize.
+      label: r.label ?? "",
       calls: r.calls,
       errors: r.errors,
       inputTokens: r.inputTokens,

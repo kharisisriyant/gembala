@@ -107,7 +107,8 @@
     "orgSubtitle": "Pemakaian AI dari {{from}} sampai {{to}}",
     "byPerson": "Per orang",
     "byModel": "Per model",
-    "details": "Rincian"
+    "details": "Rincian",
+    "deletedUser": "Pengguna terhapus"
   },
   "error": "Terjadi kesalahan"
 }

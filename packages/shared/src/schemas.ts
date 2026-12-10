@@ -1111,6 +1111,7 @@ export type AiFallbackResponse = {
 }
 
 export type AiUsageRow = {
+  // org id, user id ("deleted" for a since-deleted user, with an empty label), or "provider/model"
   key: string
   label: string
   calls: number

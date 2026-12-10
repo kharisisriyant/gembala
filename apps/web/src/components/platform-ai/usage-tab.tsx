@@ -12,6 +12,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAiOrgUsage, useAiUsage } from "@/lib/queries"
 
 const RANGES = ["7", "30", "90"] as const
+// The API's key for usage by a user who has since been deleted (sent with an empty label).
+const DELETED_USER_KEY = "deleted"
 type Range = (typeof RANGES)[number]
 
 // UTC calendar days, matching how the API buckets usage; `to` is today, inclusive.
@@ -91,11 +93,11 @@ function UsageTable({ rows, nameHeader, onOpen }: { rows: AiUsageRow[]; nameHead
       <TableBody>
         {rows.map((r) => (
           <TableRow key={r.key}>
-            <TableCell className="font-medium">{r.label}</TableCell>
+            <TableCell className="font-medium">{r.key === DELETED_USER_KEY ? t("usage.deletedUser") : r.label}</TableCell>
             {cells(r)}
             {onOpen && (
               <TableCell>
-                <Button variant="ghost" size="icon-sm" aria-label={`${t("usage.details")}: ${r.label}`} onClick={() => onOpen(r)}>
+                <Button variant="ghost" size="icon-sm" aria-label={`${t("usage.details")}: ${r.key === DELETED_USER_KEY ? t("usage.deletedUser") : r.label}`} onClick={() => onOpen(r)}>
                   <ChevronRight className="size-4" />
                 </Button>
               </TableCell>

@@ -47,7 +47,7 @@ describe("LlmUsageService", () => {
       await expect(service.orgUsage("org-9", { from: "2026-11-01", to: "2026-11-30" })).rejects.toThrow(NotFoundException)
     })
 
-    it("breaks one org's usage down by person and by model, labelling deleted users", async () => {
+    it("breaks one org's usage down by person and by model, marking deleted users", async () => {
       repo.findOrgName.mockResolvedValue("GKI")
       repo.usageByUser.mockResolvedValue([aggregate({ key: "u1", label: "Ana (ana@x.org)" }), aggregate({ key: null, label: null, costUsd: "0" })])
       repo.usageByModelForOrg.mockResolvedValue([aggregate({ key: "router/m1", label: "router/m1" })])
@@ -56,7 +56,8 @@ describe("LlmUsageService", () => {
 
       expect(repo.usageByUser).toHaveBeenCalledWith("org-1", new Date("2026-11-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z"))
       expect(result.orgName).toBe("GKI")
-      expect(result.byUser.map((r) => [r.key, r.label])).toEqual([["u1", "Ana (ana@x.org)"], ["deleted", "Deleted user"]])
+      // The web translates key "deleted"; the API sends no user-facing copy for it.
+      expect(result.byUser.map((r) => [r.key, r.label])).toEqual([["u1", "Ana (ana@x.org)"], ["deleted", ""]])
       expect(result.byModel[0].key).toBe("router/m1")
     })
   })

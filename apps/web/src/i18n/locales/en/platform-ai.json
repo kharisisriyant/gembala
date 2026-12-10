@@ -107,7 +107,8 @@
     "orgSubtitle": "AI usage from {{from}} to {{to}}",
     "byPerson": "By person",
     "byModel": "By model",
-    "details": "Details"
+    "details": "Details",
+    "deletedUser": "Deleted user"
   },
   "error": "Something went wrong"
 }
