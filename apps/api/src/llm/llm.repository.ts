@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common"
-import { and, asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq, gte, lt, sql, type SQL } from "drizzle-orm"
 import { InjectDb, type Db } from "../db/drizzle.module"
+import { organizations, users } from "../auth/auth.schema"
 import { aiModels, aiProfileModels, aiProfiles, aiProviders, aiUsage } from "./llm.schema"
 
 export type FallbackLink = {
@@ -32,6 +33,31 @@ export type ModelListRow = {
 }
 export type ModelValues = { providerId: string; modelId: string; label?: string | null; inputPricePerMtok?: number | null; outputPricePerMtok?: number | null }
 export type ModelPatch = { label?: string | null; inputPricePerMtok?: number | null; outputPricePerMtok?: number | null; enabled?: boolean }
+
+// Raw aggregate row; numeric sums come back from Postgres as strings.
+export type UsageAggregate = {
+  key: string | null
+  label: string | null
+  calls: number
+  errors: number
+  inputTokens: number
+  outputTokens: number
+  costUsd: string
+  unpricedCalls: number
+  avgLatencyMs: string | null
+}
+
+const usageTotals = {
+  calls: sql<number>`count(*) filter (where ${aiUsage.status} = 'ok')::int`,
+  errors: sql<number>`count(*) filter (where ${aiUsage.status} = 'error')::int`,
+  inputTokens: sql<number>`coalesce(sum(${aiUsage.inputTokens}), 0)::int`,
+  outputTokens: sql<number>`coalesce(sum(${aiUsage.outputTokens}), 0)::int`,
+  costUsd: sql<string>`coalesce(sum(${aiUsage.costUsd}), 0)`,
+  unpricedCalls: sql<number>`count(*) filter (where ${aiUsage.status} = 'ok' and ${aiUsage.costUsd} is null)::int`,
+  avgLatencyMs: sql<string | null>`avg(${aiUsage.latencyMs}) filter (where ${aiUsage.status} = 'ok')`,
+}
+
+const modelKey = sql<string>`${aiUsage.providerName} || '/' || ${aiUsage.modelId}`
 
 const toNumber = (v: string | null) => (v === null ? null : Number(v))
 const toNumeric = (v: number | null | undefined) => (v === undefined ? undefined : v === null ? null : String(v))
@@ -169,5 +195,49 @@ export class LlmRepository {
     await tx.delete(aiProfileModels).where(eq(aiProfileModels.profileId, profileId))
     if (modelIds.length === 0) return
     await tx.insert(aiProfileModels).values(modelIds.map((modelId, position) => ({ profileId, modelId, position })))
+  }
+
+  async findOrgName(orgId: string): Promise<string | undefined> {
+    const [row] = await this.db.select({ name: organizations.name }).from(organizations).where(eq(organizations.id, orgId))
+    return row?.name
+  }
+
+  usageByOrg(from: Date, until: Date): Promise<UsageAggregate[]> {
+    return this.db
+      .select({ key: aiUsage.orgId, label: organizations.name, ...usageTotals })
+      .from(aiUsage)
+      .innerJoin(organizations, eq(organizations.id, aiUsage.orgId))
+      .where(this.inRange(from, until))
+      .groupBy(aiUsage.orgId, organizations.name)
+  }
+
+  usageByModel(from: Date, until: Date): Promise<UsageAggregate[]> {
+    return this.db
+      .select({ key: modelKey, label: modelKey, ...usageTotals })
+      .from(aiUsage)
+      .where(this.inRange(from, until))
+      .groupBy(aiUsage.providerName, aiUsage.modelId)
+  }
+
+  // key/label are null for usage by users who have since been deleted
+  usageByUser(orgId: string, from: Date, until: Date): Promise<UsageAggregate[]> {
+    return this.db
+      .select({ key: aiUsage.userId, label: sql<string | null>`${users.name} || ' (' || ${users.email} || ')'`, ...usageTotals })
+      .from(aiUsage)
+      .leftJoin(users, eq(users.id, aiUsage.userId))
+      .where(this.inRange(from, until, eq(aiUsage.orgId, orgId)))
+      .groupBy(aiUsage.userId, users.name, users.email)
+  }
+
+  usageByModelForOrg(orgId: string, from: Date, until: Date): Promise<UsageAggregate[]> {
+    return this.db
+      .select({ key: modelKey, label: modelKey, ...usageTotals })
+      .from(aiUsage)
+      .where(this.inRange(from, until, eq(aiUsage.orgId, orgId)))
+      .groupBy(aiUsage.providerName, aiUsage.modelId)
+  }
+
+  private inRange(from: Date, until: Date, extra?: SQL): SQL | undefined {
+    return and(gte(aiUsage.createdAt, from), lt(aiUsage.createdAt, until), extra)
   }
 }

@@ -1,10 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common"
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common"
 import {
   aiFallbackOrderSchema,
   aiModelCreateSchema,
   aiModelUpdateSchema,
   aiProviderCreateSchema,
   aiProviderUpdateSchema,
+  aiOrgUsageQuerySchema,
+  aiUsageQuerySchema,
+  type AiOrgUsageResponse,
+  type AiUsageResponse,
   type AiCatalogResponse,
   type AiFallbackResponse,
   type AiModelResponse,
@@ -31,14 +35,19 @@ import {
   AiModelResponseDto,
   AiProviderResponseDto,
   AiProviderTestResponseDto,
+  AiOrgUsageResponseDto,
+  AiUsageResponseDto,
 } from "../swagger/response-dtos"
 import { LlmAdminService } from "./llm-admin.service"
+import { LlmUsageService } from "./llm-usage.service"
 
 class AiProviderCreateDto extends createZodDto(aiProviderCreateSchema) {}
 class AiProviderUpdateDto extends createZodDto(aiProviderUpdateSchema) {}
 class AiModelCreateDto extends createZodDto(aiModelCreateSchema) {}
 class AiModelUpdateDto extends createZodDto(aiModelUpdateSchema) {}
 class AiFallbackOrderDto extends createZodDto(aiFallbackOrderSchema) {}
+class AiUsageQueryDto extends createZodDto(aiUsageQuerySchema) {}
+class AiOrgUsageQueryDto extends createZodDto(aiOrgUsageQuerySchema) {}
 
 const NO_ENCRYPTION_KEY = "AI_KEYS_ENCRYPTION_KEY is not set on the server"
 
@@ -46,7 +55,10 @@ const NO_ENCRYPTION_KEY = "AI_KEYS_ENCRYPTION_KEY is not set on the server"
 @RequirePlatformAdmin()
 @Controller("platform/ai")
 export class PlatformAiController {
-  constructor(private readonly admin: LlmAdminService) {}
+  constructor(
+    private readonly admin: LlmAdminService,
+    private readonly usageService: LlmUsageService,
+  ) {}
 
   @ApiOperation({ summary: "List AI providers (API keys are never returned)" })
   @ApiOkResponse({ type: [AiProviderResponseDto] })
@@ -149,5 +161,22 @@ export class PlatformAiController {
   @Put("fallback")
   setFallback(@Body() dto: AiFallbackOrderDto): Promise<AiFallbackResponse> {
     return this.admin.setFallback(dto.modelIds)
+  }
+
+  @ApiOperation({ summary: "AI calls, errors, tokens and cost per organization or per model over a date range (UTC days, `to` inclusive)" })
+  @ApiOkResponse({ type: AiUsageResponseDto })
+  @ApiBadRequestResponse({ description: "`from` is after `to`, or the range is longer than 366 days" })
+  @Get("usage")
+  usage(@Query() query: AiUsageQueryDto): Promise<AiUsageResponse> {
+    return this.usageService.usage(query)
+  }
+
+  @ApiOperation({ summary: "One organization's AI usage per person and per model over a date range" })
+  @ApiOkResponse({ type: AiOrgUsageResponseDto })
+  @ApiBadRequestResponse({ description: "`from` is after `to`, or the range is longer than 366 days" })
+  @ApiNotFoundResponse({ description: "Organization not found" })
+  @Get("usage/orgs/:orgId")
+  orgUsage(@Param("orgId", ParseUUIDPipe) orgId: string, @Query() query: AiOrgUsageQueryDto): Promise<AiOrgUsageResponse> {
+    return this.usageService.orgUsage(orgId, query)
   }
 }
