@@ -1,5 +1,16 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
+  AiCatalogResponse,
+  AiFallbackResponse,
+  AiModelCreateInput,
+  AiModelResponse,
+  AiModelUpdateInput,
+  AiOrgUsageResponse,
+  AiProviderCreateInput,
+  AiProviderResponse,
+  AiProviderTestResponse,
+  AiProviderUpdateInput,
+  AiUsageResponse,
   AuthConfigResponse,
   GoogleCalendarSettingsInput,
   GoogleCalendarStatusResponse,
@@ -1066,5 +1077,115 @@ export function useUpdateNotificationPreference() {
     mutationFn: (input: NotificationPreferenceUpdateInput) =>
       apiFetch<NotificationPreferencesResponse>("/notification-preferences", { method: "PUT", body: input }),
     onSuccess: (grid) => qc.setQueryData(["notifications", "preferences"], grid),
+  })
+}
+
+// ── Platform AI (platform admins only) ─────────────────────────────────────
+
+const PLATFORM_AI = "platform-ai"
+const aiBase = "/platform/ai"
+
+function useInvalidatePlatformAi() {
+  const qc = useQueryClient()
+  return () => void qc.invalidateQueries({ queryKey: [PLATFORM_AI] })
+}
+
+export function useAiProviders() {
+  return useQuery({ queryKey: [PLATFORM_AI, "providers"], queryFn: () => apiFetch<AiProviderResponse[]>(`${aiBase}/providers`) })
+}
+
+export function useCreateAiProvider() {
+  const invalidate = useInvalidatePlatformAi()
+  return useMutation({
+    mutationFn: (input: AiProviderCreateInput) => apiFetch<AiProviderResponse>(`${aiBase}/providers`, { method: "POST", body: input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateAiProvider() {
+  const invalidate = useInvalidatePlatformAi()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: AiProviderUpdateInput }) =>
+      apiFetch<AiProviderResponse>(`${aiBase}/providers/${id}`, { method: "PATCH", body: input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteAiProvider() {
+  const invalidate = useInvalidatePlatformAi()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<void>(`${aiBase}/providers/${id}`, { method: "DELETE" }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useTestAiProvider() {
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<AiProviderTestResponse>(`${aiBase}/providers/${id}/test`, { method: "POST" }),
+  })
+}
+
+export function useAiCatalog(providerId: string | null) {
+  return useQuery({
+    queryKey: [PLATFORM_AI, "catalog", providerId],
+    queryFn: () => apiFetch<AiCatalogResponse>(`${aiBase}/providers/${providerId}/catalog`),
+    enabled: Boolean(providerId),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useAiModels() {
+  return useQuery({ queryKey: [PLATFORM_AI, "models"], queryFn: () => apiFetch<AiModelResponse[]>(`${aiBase}/models`) })
+}
+
+export function useCreateAiModel() {
+  const invalidate = useInvalidatePlatformAi()
+  return useMutation({
+    mutationFn: (input: AiModelCreateInput) => apiFetch<AiModelResponse>(`${aiBase}/models`, { method: "POST", body: input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateAiModel() {
+  const invalidate = useInvalidatePlatformAi()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: AiModelUpdateInput }) =>
+      apiFetch<AiModelResponse>(`${aiBase}/models/${id}`, { method: "PATCH", body: input }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeleteAiModel() {
+  const invalidate = useInvalidatePlatformAi()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<void>(`${aiBase}/models/${id}`, { method: "DELETE" }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAiFallback() {
+  return useQuery({ queryKey: [PLATFORM_AI, "fallback"], queryFn: () => apiFetch<AiFallbackResponse>(`${aiBase}/fallback`) })
+}
+
+export function useSetAiFallback() {
+  const invalidate = useInvalidatePlatformAi()
+  return useMutation({
+    mutationFn: (modelIds: string[]) => apiFetch<AiFallbackResponse>(`${aiBase}/fallback`, { method: "PUT", body: { modelIds } }),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAiUsage(query: { from: string; to: string; groupBy: "org" | "model" }) {
+  const params = new URLSearchParams(query)
+  return useQuery({ queryKey: [PLATFORM_AI, "usage", query], queryFn: () => apiFetch<AiUsageResponse>(`${aiBase}/usage?${params}`) })
+}
+
+export function useAiOrgUsage(orgId: string | null, range: { from: string; to: string }) {
+  const params = new URLSearchParams(range)
+  return useQuery({
+    queryKey: [PLATFORM_AI, "usage", "org", orgId, range],
+    queryFn: () => apiFetch<AiOrgUsageResponse>(`${aiBase}/usage/orgs/${orgId}?${params}`),
+    enabled: Boolean(orgId),
   })
 }

@@ -135,11 +135,6 @@ export class TelegramService implements OnModuleInit {
       return
     }
 
-    if (!this.agent.isConfigured) {
-      await this.reply(chatId, "The AI assistant isn't configured yet.")
-      return
-    }
-
     const auth = await this.authContext.load(link.userId)
     if (!auth) {
       await this.reply(chatId, "Sorry, something went wrong. Please try again.")

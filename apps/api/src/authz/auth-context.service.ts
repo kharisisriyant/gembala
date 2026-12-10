@@ -1,10 +1,14 @@
 import { Injectable } from "@nestjs/common"
+import { ConfigService } from "@nestjs/config"
 import type { AuthContext } from "./auth-context"
 import { AuthContextRepository } from "./auth-context.repository"
 
 @Injectable()
 export class AuthContextService {
-  constructor(private readonly authContext: AuthContextRepository) {}
+  constructor(
+    private readonly authContext: AuthContextRepository,
+    private readonly config: ConfigService,
+  ) {}
 
   // Role, permission, and scope are read fresh from the DB every call
   // (never cached in a token), so permission changes take effect
@@ -35,8 +39,13 @@ export class AuthContextService {
       ...row,
       roles: roleRows.map((r) => ({ id: r.id, name: r.name })),
       isSystemAdmin,
+      isPlatformAdmin: isSystemAdmin && this.platformAdminEmails().includes(row.userEmail.toLowerCase()),
       permissions,
       scopeTagNames,
     }
+  }
+
+  private platformAdminEmails(): string[] {
+    return this.config.get<string>("PLATFORM_ADMIN_EMAILS", "").split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)
   }
 }

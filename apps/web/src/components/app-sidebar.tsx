@@ -12,6 +12,7 @@ import {
   Calendar,
   CalendarDays,
   CalendarClock,
+  Bot,
   CalendarSync,
   DoorOpen,
   ShieldCheck,
@@ -68,6 +69,7 @@ const adminNav: NavItem[] = [
   { titleKey: "nav.roles", to: "/settings/roles", icon: ShieldCheck },
   { titleKey: "nav.invites", to: "/settings/invites", icon: MailPlus },
   { titleKey: "nav.googleCalendar", to: "/settings/google-calendar", icon: CalendarSync },
+  { titleKey: "nav.platformAi", to: "/platform/ai", icon: Bot },
 ]
 
 const personalNav: NavItem[] = [{ titleKey: "nav.telegram", to: "/settings/telegram", icon: Send }]
@@ -153,6 +155,7 @@ export function AppSidebar() {
   )
   const visibleAdminNav = adminNav.filter((item) => {
     if (item.to === "/settings/invites") return hasPermission("invites", "read")
+    if (item.to === "/platform/ai") return Boolean(me?.isPlatformAdmin)
     return isSystemAdmin // Team and Roles stay system-admin-only
   })
 

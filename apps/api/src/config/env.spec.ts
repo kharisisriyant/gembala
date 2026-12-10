@@ -32,3 +32,17 @@ describe("validateEnv: email and link secrets", () => {
     expect(() => validateEnv({ ...base, NOTIFICATIONS_WORKERS: "true" })).toThrow("REDIS_URL")
   })
 })
+
+describe("validateEnv: AI keys encryption key", () => {
+  it("treats an empty value (unset in docker compose) as unset", () => {
+    expect(validateEnv({ ...base, AI_KEYS_ENCRYPTION_KEY: "" }).AI_KEYS_ENCRYPTION_KEY).toBeUndefined()
+  })
+
+  it("rejects a key shorter than 32 characters", () => {
+    expect(() => validateEnv({ ...base, AI_KEYS_ENCRYPTION_KEY: "short-key!" })).toThrow()
+  })
+
+  it("accepts a 32-character key", () => {
+    expect(validateEnv({ ...base, AI_KEYS_ENCRYPTION_KEY: "k".repeat(32) }).AI_KEYS_ENCRYPTION_KEY).toBe("k".repeat(32))
+  })
+})

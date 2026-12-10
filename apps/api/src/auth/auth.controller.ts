@@ -4,7 +4,7 @@ import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiForb
 import type { Request, Response } from "express"
 import { createZodDto } from "nestjs-zod"
 import { OrganizationInviteResponseDto, AuthConfigResponseDto, AuthResponseDto, CsrfResponseDto, MeResponseDto } from "../swagger/response-dtos"
-import { CurrentAuth, Public, RequireSystemAdmin } from "../authz/decorators"
+import { CurrentAuth, Public, RequirePlatformAdmin } from "../authz/decorators"
 import type { AuthContext } from "../authz/auth-context"
 import { AuthService, type AuthenticatedSession } from "./auth.service"
 import { clearStateCookie, readStateCookie, setStateCookie } from "../google/state-cookie"
@@ -34,7 +34,7 @@ export class AuthController {
   @ApiCreatedResponse({ type: OrganizationInviteResponseDto })
   @ApiForbiddenResponse({ description: "Requires an organization admin listed in PLATFORM_ADMIN_EMAILS" })
   @ApiConflictResponse({ description: "An account with this email already exists" })
-  @RequireSystemAdmin()
+  @RequirePlatformAdmin()
   @Post("organization-invites")
   createOrganizationInvite(@CurrentAuth() auth: AuthContext, @Body() dto: OrganizationInviteCreateDto): Promise<OrganizationInviteResponse> { return this.auth.createOrganizationInvite(auth, dto) }
 

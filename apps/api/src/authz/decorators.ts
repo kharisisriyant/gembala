@@ -7,7 +7,7 @@ import {
 import { ApiExtension } from "@nestjs/swagger"
 import { permissionKey, type PermissionAction, type PermissionResource } from "@gembala/shared"
 import type { AuthContext } from "./auth-context"
-import { X_PERMISSION, X_PUBLIC, X_SYSTEM_ADMIN } from "../swagger/extensions"
+import { X_PERMISSION, X_PLATFORM_ADMIN, X_PUBLIC, X_SYSTEM_ADMIN } from "../swagger/extensions"
 
 export const IS_PUBLIC_KEY = "isPublic"
 export const Public = () =>
@@ -23,6 +23,10 @@ export const RequirePermission = (resource: PermissionResource, action: Permissi
 export const SYSTEM_ADMIN_KEY = "systemAdmin"
 export const RequireSystemAdmin = () =>
   applyDecorators(SetMetadata(SYSTEM_ADMIN_KEY, true), ApiExtension(X_SYSTEM_ADMIN, true))
+
+export const PLATFORM_ADMIN_KEY = "platformAdmin"
+export const RequirePlatformAdmin = () =>
+  applyDecorators(SetMetadata(PLATFORM_ADMIN_KEY, true), ApiExtension(X_PLATFORM_ADMIN, true))
 
 export const CurrentAuth = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthContext => {

@@ -1,0 +1,114 @@
+{
+  "title": "Penyedia AI",
+  "subtitle": "Pilih model AI yang dipakai asisten Telegram, urutannya, dan lihat biayanya.",
+  "tabs": {
+    "providers": "Penyedia",
+    "models": "Model & cadangan",
+    "usage": "Pemakaian"
+  },
+  "loading": "Memuat…",
+  "none": "—",
+  "providers": {
+    "empty": "Belum ada penyedia. Tambahkan satu agar asisten Telegram bisa memakai model AI.",
+    "add": "Tambah penyedia",
+    "table": {
+      "name": "Nama",
+      "baseUrl": "Base URL",
+      "key": "API key",
+      "enabled": "Aktif",
+      "actions": "Tindakan"
+    },
+    "test": "Uji",
+    "testing": "Menguji…",
+    "testOk": "{{name}} merespons: URL dan key berfungsi.",
+    "testFailed": "{{name}} menolak ({{status}}): {{error}}",
+    "confirmDelete": "Hapus {{name}}? Model-modelnya juga dikeluarkan dari urutan cadangan.",
+    "deleted": "{{name}} dihapus",
+    "form": {
+      "addTitle": "Tambah penyedia",
+      "editTitle": "Ubah {{name}}",
+      "description": "Layanan apa pun dengan API Chat Completions yang kompatibel dengan OpenAI, seperti ariaseta atau OpenRouter.",
+      "name": "Nama",
+      "namePlaceholder": "ariaseta",
+      "baseUrl": "Base URL",
+      "baseUrlPlaceholder": "https://router.ariaseta.com/v1",
+      "apiKey": "API key",
+      "apiKeyKeep": "Kosongkan untuk tetap memakai key saat ini (berakhiran {{last4}}).",
+      "apiKeyHint": "Disimpan terenkripsi. Tidak bisa dilihat lagi setelah disimpan.",
+      "saved": "{{name}} disimpan",
+      "apiKeyRequiredForUrl": "Masukkan API key lagi: base URL baru memerlukannya, agar key yang tersimpan tidak pernah dikirim ke host lain."
+    }
+  },
+  "models": {
+    "fallbackTitle": "Urutan cadangan",
+    "fallbackHelp": "Asisten mencoba model dari atas. Jika satu gagal, lanjut ke berikutnya.",
+    "fallbackEmpty": "Belum ada model di urutan cadangan. Asisten akan menjawab bahwa ia belum dikonfigurasi sampai Anda menambahkannya.",
+    "moveUp": "Naikkan",
+    "moveDown": "Turunkan",
+    "removeFromFallback": "Keluarkan dari cadangan",
+    "addToFallback": "Tambah ke cadangan",
+    "fallbackSaved": "Urutan cadangan disimpan",
+    "allTitle": "Semua model",
+    "allEmpty": "Belum ada model. Tambahkan penyedia dulu, lalu tambahkan modelnya di sini.",
+    "add": "Tambah model",
+    "table": {
+      "model": "Model",
+      "provider": "Penyedia",
+      "price": "Harga per 1 juta token (masuk / keluar)",
+      "enabled": "Aktif",
+      "actions": "Tindakan"
+    },
+    "price": "${{input}} / ${{output}}",
+    "disabled": "Nonaktif",
+    "confirmDelete": "Hapus {{name}}?",
+    "deleted": "{{name}} dihapus",
+    "form": {
+      "addTitle": "Tambah model",
+      "editTitle": "Ubah {{name}}",
+      "provider": "Penyedia",
+      "providerPlaceholder": "Pilih penyedia",
+      "modelId": "ID model",
+      "modelIdPlaceholder": "claude-sonnet-5",
+      "catalogHint": "Mulai mengetik untuk memilih dari {{count}} model yang ditawarkan penyedia ini.",
+      "catalogLoading": "Memuat model dari penyedia ini…",
+      "catalogFailed": "Gagal memuat model penyedia ini ({{error}}). Ketik ID-nya saja.",
+      "label": "Nama tampilan (opsional)",
+      "inputPrice": "Harga input (USD per 1 juta token)",
+      "outputPrice": "Harga output (USD per 1 juta token)",
+      "priceHint": "Dipakai untuk menghitung biaya jika penyedia tidak melaporkannya.",
+      "saved": "{{name}} disimpan"
+    }
+  },
+  "usage": {
+    "range": {
+      "7": "7 hari terakhir",
+      "30": "30 hari terakhir",
+      "90": "90 hari terakhir"
+    },
+    "groupBy": {
+      "org": "Per organisasi",
+      "model": "Per model"
+    },
+    "empty": "Tidak ada panggilan AI pada periode ini.",
+    "table": {
+      "organization": "Organisasi",
+      "model": "Model",
+      "person": "Orang",
+      "calls": "Panggilan",
+      "errors": "Gagal",
+      "tokens": "Token masuk / keluar",
+      "cost": "Biaya",
+      "latency": "Rata-rata latensi"
+    },
+    "latency": "{{ms}} md",
+    "unpriced": "{{count}} panggilan tidak diketahui biayanya dan tidak dihitung. Atur harga pada model agar ikut dihitung.",
+    "total": "Total",
+    "orgTitle": "{{name}}",
+    "orgSubtitle": "Pemakaian AI dari {{from}} sampai {{to}}",
+    "byPerson": "Per orang",
+    "byModel": "Per model",
+    "details": "Rincian",
+    "deletedUser": "Pengguna terhapus"
+  },
+  "error": "Terjadi kesalahan"
+}

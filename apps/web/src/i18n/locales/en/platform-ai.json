@@ -1,0 +1,114 @@
+{
+  "title": "AI providers",
+  "subtitle": "Choose which AI models the Telegram assistant uses, in what order, and see what they cost.",
+  "tabs": {
+    "providers": "Providers",
+    "models": "Models & fallback",
+    "usage": "Usage"
+  },
+  "loading": "Loading…",
+  "none": "—",
+  "providers": {
+    "empty": "No providers yet. Add one to give the Telegram assistant access to AI models.",
+    "add": "Add provider",
+    "table": {
+      "name": "Name",
+      "baseUrl": "Base URL",
+      "key": "API key",
+      "enabled": "Enabled",
+      "actions": "Actions"
+    },
+    "test": "Test",
+    "testing": "Testing…",
+    "testOk": "{{name}} answered: the URL and key work.",
+    "testFailed": "{{name}} refused ({{status}}): {{error}}",
+    "confirmDelete": "Delete {{name}}? Its models are removed from the fallback order too.",
+    "deleted": "{{name}} deleted",
+    "form": {
+      "addTitle": "Add provider",
+      "editTitle": "Edit {{name}}",
+      "description": "Any service with an OpenAI-compatible Chat Completions API, such as ariaseta or OpenRouter.",
+      "name": "Name",
+      "namePlaceholder": "ariaseta",
+      "baseUrl": "Base URL",
+      "baseUrlPlaceholder": "https://router.ariaseta.com/v1",
+      "apiKey": "API key",
+      "apiKeyKeep": "Leave blank to keep the current key (ends in {{last4}}).",
+      "apiKeyHint": "Stored encrypted. It can't be viewed again after saving.",
+      "saved": "{{name}} saved",
+      "apiKeyRequiredForUrl": "Enter the API key again: a new base URL needs it, so the saved key is never sent to a different host."
+    }
+  },
+  "models": {
+    "fallbackTitle": "Fallback order",
+    "fallbackHelp": "The assistant tries these models from the top. If one fails, it moves to the next.",
+    "fallbackEmpty": "No models in the fallback order. The assistant replies that it isn't configured until you add one.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeFromFallback": "Remove from fallback",
+    "addToFallback": "Add to fallback",
+    "fallbackSaved": "Fallback order saved",
+    "allTitle": "All models",
+    "allEmpty": "No models yet. Add a provider first, then add its models here.",
+    "add": "Add model",
+    "table": {
+      "model": "Model",
+      "provider": "Provider",
+      "price": "Price per 1M tokens (in / out)",
+      "enabled": "Enabled",
+      "actions": "Actions"
+    },
+    "price": "${{input}} / ${{output}}",
+    "disabled": "Disabled",
+    "confirmDelete": "Delete {{name}}?",
+    "deleted": "{{name}} deleted",
+    "form": {
+      "addTitle": "Add model",
+      "editTitle": "Edit {{name}}",
+      "provider": "Provider",
+      "providerPlaceholder": "Pick a provider",
+      "modelId": "Model ID",
+      "modelIdPlaceholder": "claude-sonnet-5",
+      "catalogHint": "Start typing to pick from the {{count}} models this provider offers.",
+      "catalogLoading": "Loading this provider's models…",
+      "catalogFailed": "Couldn't load this provider's models ({{error}}). Type the ID instead.",
+      "label": "Display name (optional)",
+      "inputPrice": "Input price (USD per 1M tokens)",
+      "outputPrice": "Output price (USD per 1M tokens)",
+      "priceHint": "Used to work out cost when the provider doesn't report it.",
+      "saved": "{{name}} saved"
+    }
+  },
+  "usage": {
+    "range": {
+      "7": "Last 7 days",
+      "30": "Last 30 days",
+      "90": "Last 90 days"
+    },
+    "groupBy": {
+      "org": "By organization",
+      "model": "By model"
+    },
+    "empty": "No AI calls in this period.",
+    "table": {
+      "organization": "Organization",
+      "model": "Model",
+      "person": "Person",
+      "calls": "Calls",
+      "errors": "Errors",
+      "tokens": "Tokens in / out",
+      "cost": "Cost",
+      "latency": "Avg. latency"
+    },
+    "latency": "{{ms}} ms",
+    "unpriced": "{{count}} calls have no known cost and aren't included. Set prices on the model to include them.",
+    "total": "Total",
+    "orgTitle": "{{name}}",
+    "orgSubtitle": "AI usage from {{from}} to {{to}}",
+    "byPerson": "By person",
+    "byModel": "By model",
+    "details": "Details",
+    "deletedUser": "Deleted user"
+  },
+  "error": "Something went wrong"
+}

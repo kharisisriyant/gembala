@@ -166,3 +166,8 @@ export function RequireSystemAdmin({ children }: { children: React.ReactNode }) 
   const { isSystemAdmin } = useAuth()
   return isSystemAdmin ? <>{children}</> : <Forbidden />
 }
+
+export function RequirePlatformAdmin({ children }: { children: React.ReactNode }) {
+  const { me } = useAuth()
+  return me?.isPlatformAdmin ? <>{children}</> : <Forbidden />
+}

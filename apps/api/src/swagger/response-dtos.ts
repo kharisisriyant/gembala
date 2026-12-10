@@ -14,6 +14,13 @@ import {
   authConfigResponseSchema,
   googleCalendarStatusResponseSchema,
   googleConnectUrlResponseSchema,
+  aiProviderResponseSchema,
+  aiProviderTestResponseSchema,
+  aiCatalogResponseSchema,
+  aiModelResponseSchema,
+  aiFallbackResponseSchema,
+  aiUsageResponseSchema,
+  aiOrgUsageResponseSchema,
   csrfResponseSchema,
   organizationInviteResponseSchema,
   careRequestAssigneeResponseSchema,
@@ -110,3 +117,10 @@ export class NotificationPreferencesResponseDto extends createZodDto(notificatio
 export class AuthConfigResponseDto extends createZodDto(authConfigResponseSchema) {}
 export class GoogleCalendarStatusResponseDto extends createZodDto(googleCalendarStatusResponseSchema) {}
 export class GoogleConnectUrlResponseDto extends createZodDto(googleConnectUrlResponseSchema) {}
+export class AiProviderResponseDto extends createZodDto(aiProviderResponseSchema) {}
+export class AiProviderTestResponseDto extends createZodDto(aiProviderTestResponseSchema) {}
+export class AiCatalogResponseDto extends createZodDto(aiCatalogResponseSchema) {}
+export class AiModelResponseDto extends createZodDto(aiModelResponseSchema) {}
+export class AiFallbackResponseDto extends createZodDto(aiFallbackResponseSchema) {}
+export class AiUsageResponseDto extends createZodDto(aiUsageResponseSchema) {}
+export class AiOrgUsageResponseDto extends createZodDto(aiOrgUsageResponseSchema) {}

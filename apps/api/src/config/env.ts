@@ -27,8 +27,8 @@ export const envSchema = z.object({
   NOTIFICATION_LINK_SECRET: z.string().min(32).optional(),
   REDIS_URL: z.string().url().optional(),
   NOTIFICATIONS_WORKERS: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
-  OPENROUTER_API_KEY: z.string().optional(),
-  OPENROUTER_MODEL: z.string().optional(),
+  // Encrypts AI provider API keys at rest. docker compose passes unset vars as "", so treat that as unset.
+  AI_KEYS_ENCRYPTION_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_TOKEN_ENCRYPTION_KEY: z.string().min(32).optional(),

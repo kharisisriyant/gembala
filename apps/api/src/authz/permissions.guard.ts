@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
 import type { AuthContext } from "./auth-context"
-import { PERMISSION_KEY, SYSTEM_ADMIN_KEY } from "./decorators"
+import { PERMISSION_KEY, PLATFORM_ADMIN_KEY, SYSTEM_ADMIN_KEY } from "./decorators"
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -9,6 +9,15 @@ export class PermissionsGuard implements CanActivate {
 
   canActivate(ctx: ExecutionContext): boolean {
     const auth: AuthContext | undefined = ctx.switchToHttp().getRequest().auth
+
+    const requirePlatformAdmin = this.reflector.getAllAndOverride<boolean>(PLATFORM_ADMIN_KEY, [
+      ctx.getHandler(),
+      ctx.getClass(),
+    ])
+    if (requirePlatformAdmin) {
+      if (!auth?.isPlatformAdmin) throw new ForbiddenException("platform admin access required")
+      return true
+    }
 
     const requireSystemAdmin = this.reflector.getAllAndOverride<boolean>(SYSTEM_ADMIN_KEY, [
       ctx.getHandler(),

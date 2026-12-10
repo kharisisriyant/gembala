@@ -32,6 +32,14 @@ import {
   type CsrfResponse,
   type GoogleCalendarStatusResponse,
   type GoogleConnectUrlResponse,
+  type AiProviderResponse,
+  type AiProviderTestResponse,
+  type AiCatalogResponse,
+  type AiModelResponse,
+  type AiFallbackResponse,
+  type AiUsageRow,
+  type AiUsageResponse,
+  type AiOrgUsageResponse,
   type OrganizationInviteResponse,
   type CareRequestAssigneeResponse,
   type DigestPreferencesResponse,
@@ -572,3 +580,70 @@ export const googleCalendarStatusResponseSchema = z.object({
 export const googleConnectUrlResponseSchema = z.object({
   url: z.string().describe("Google consent URL to send the browser to"),
 }) satisfies z.ZodType<GoogleConnectUrlResponse>
+
+export const aiProviderResponseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  baseUrl: z.string(),
+  apiKeyLast4: z.string().describe("Last four characters of the API key; the key itself is never returned"),
+  enabled: z.boolean(),
+  createdAt: z.string(),
+}) satisfies z.ZodType<AiProviderResponse>
+
+export const aiProviderTestResponseSchema = z.object({
+  ok: z.boolean(),
+  httpStatus: z.number().int().nullable(),
+  error: z.string().nullable(),
+}) satisfies z.ZodType<AiProviderTestResponse>
+
+export const aiCatalogResponseSchema = z.object({
+  models: z.array(z.object({
+    modelId: z.string(),
+    inputPricePerMtok: z.number().nullable().describe("USD per 1M input tokens"),
+    outputPricePerMtok: z.number().nullable().describe("USD per 1M output tokens"),
+  })),
+}) satisfies z.ZodType<AiCatalogResponse>
+
+export const aiModelResponseSchema = z.object({
+  id: z.string(),
+  providerId: z.string(),
+  providerName: z.string(),
+  modelId: z.string(),
+  label: z.string().nullable(),
+  inputPricePerMtok: z.number().nullable(),
+  outputPricePerMtok: z.number().nullable(),
+  enabled: z.boolean(),
+  fallbackPosition: z.number().int().nullable().describe("0-based place in the fallback order; null when not in it"),
+}) satisfies z.ZodType<AiModelResponse>
+
+export const aiFallbackResponseSchema = z.object({
+  profileName: z.string(),
+  models: z.array(aiModelResponseSchema),
+}) satisfies z.ZodType<AiFallbackResponse>
+
+export const aiUsageRowSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  calls: z.number().int(),
+  errors: z.number().int(),
+  inputTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  costUsd: z.number(),
+  unpricedCalls: z.number().int().describe("Successful calls with no known cost, not included in costUsd"),
+  avgLatencyMs: z.number().int(),
+}) satisfies z.ZodType<AiUsageRow>
+
+export const aiUsageResponseSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  rows: z.array(aiUsageRowSchema),
+}) satisfies z.ZodType<AiUsageResponse>
+
+export const aiOrgUsageResponseSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  orgId: z.string(),
+  orgName: z.string(),
+  byUser: z.array(aiUsageRowSchema),
+  byModel: z.array(aiUsageRowSchema),
+}) satisfies z.ZodType<AiOrgUsageResponse>
