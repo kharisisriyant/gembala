@@ -1014,3 +1014,122 @@ export type GoogleCalendarStatusResponse = {
 }
 
 export type GoogleConnectUrlResponse = { url: string }
+
+// ── Platform AI (providers, models, fallback order, usage) ─────────────────
+
+const aiPrice = z.number().min(0).nullable()
+
+export const aiProviderCreateSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  baseUrl: z.string().url(),
+  apiKey: z.string().min(1),
+})
+export type AiProviderCreateInput = z.infer<typeof aiProviderCreateSchema>
+
+// Omit apiKey to keep the stored key.
+export const aiProviderUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(60).optional(),
+  baseUrl: z.string().url().optional(),
+  enabled: z.boolean().optional(),
+  apiKey: z.string().min(1).optional(),
+})
+export type AiProviderUpdateInput = z.infer<typeof aiProviderUpdateSchema>
+
+export const aiModelCreateSchema = z.object({
+  providerId: z.string().uuid(),
+  modelId: z.string().trim().min(1).max(200),
+  label: z.string().trim().max(100).nullable().optional(),
+  inputPricePerMtok: aiPrice.optional(),
+  outputPricePerMtok: aiPrice.optional(),
+})
+export type AiModelCreateInput = z.infer<typeof aiModelCreateSchema>
+
+export const aiModelUpdateSchema = z.object({
+  label: z.string().trim().max(100).nullable().optional(),
+  inputPricePerMtok: aiPrice.optional(),
+  outputPricePerMtok: aiPrice.optional(),
+  enabled: z.boolean().optional(),
+})
+export type AiModelUpdateInput = z.infer<typeof aiModelUpdateSchema>
+
+export const aiFallbackOrderSchema = z.object({
+  modelIds: z.array(z.string().uuid()).max(20),
+})
+export type AiFallbackOrderInput = z.infer<typeof aiFallbackOrderSchema>
+
+// `to` is inclusive.
+export const aiUsageQuerySchema = z.object({
+  from: isoDate,
+  to: isoDate,
+  groupBy: z.enum(["org", "model"]).default("org"),
+})
+export type AiUsageQueryInput = z.infer<typeof aiUsageQuerySchema>
+
+export const aiOrgUsageQuerySchema = aiUsageQuerySchema.omit({ groupBy: true })
+export type AiOrgUsageQueryInput = z.infer<typeof aiOrgUsageQuerySchema>
+
+export type AiProviderResponse = {
+  id: string
+  name: string
+  baseUrl: string
+  // the key itself is never returned
+  apiKeyLast4: string
+  enabled: boolean
+  createdAt: string
+}
+
+export type AiProviderTestResponse = {
+  ok: boolean
+  httpStatus: number | null
+  error: string | null
+}
+
+export type AiCatalogModel = {
+  modelId: string
+  inputPricePerMtok: number | null
+  outputPricePerMtok: number | null
+}
+
+export type AiCatalogResponse = { models: AiCatalogModel[] }
+
+export type AiModelResponse = {
+  id: string
+  providerId: string
+  providerName: string
+  modelId: string
+  label: string | null
+  inputPricePerMtok: number | null
+  outputPricePerMtok: number | null
+  enabled: boolean
+  // 0-based place in the fallback order; null = not in it
+  fallbackPosition: number | null
+}
+
+export type AiFallbackResponse = {
+  profileName: string
+  models: AiModelResponse[]
+}
+
+export type AiUsageRow = {
+  key: string
+  label: string
+  calls: number
+  errors: number
+  inputTokens: number
+  outputTokens: number
+  costUsd: number
+  // successful calls with no known cost (not counted in costUsd)
+  unpricedCalls: number
+  avgLatencyMs: number
+}
+
+export type AiUsageResponse = { from: string; to: string; rows: AiUsageRow[] }
+
+export type AiOrgUsageResponse = {
+  from: string
+  to: string
+  orgId: string
+  orgName: string
+  byUser: AiUsageRow[]
+  byModel: AiUsageRow[]
+}
