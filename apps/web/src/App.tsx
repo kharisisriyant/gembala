@@ -10,6 +10,8 @@ import { GroupDetailPage } from "@/pages/group-detail"
 import { MembersPage } from "@/pages/members"
 import { TagsPage } from "@/pages/tags"
 import { RoomsPage } from "@/pages/rooms"
+import { AssetsPage } from "@/pages/assets"
+import { BookingsPage } from "@/pages/bookings"
 import { EventsPage } from "@/pages/events"
 import { CalendarPage } from "@/pages/calendar"
 import { SchedulingPage } from "@/pages/scheduling"
@@ -143,6 +145,22 @@ export default function App() {
             element={
               <RequirePermission resource="rooms" action="read">
                 <RoomsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/assets"
+            element={
+              <RequirePermission resource="assets" action="read">
+                <AssetsPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <RequirePermission resource="bookings" action="read">
+                <BookingsPage />
               </RequirePermission>
             }
           />

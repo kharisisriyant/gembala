@@ -1,0 +1,53 @@
+{
+  "title": "Aset",
+  "subtitle": "Kendaraan dan perlengkapan yang dipinjamkan gereja.",
+  "table": {
+    "name": "Nama",
+    "category": "Kategori",
+    "description": "Deskripsi",
+    "status": "Status"
+  },
+  "category": {
+    "vehicle": "Kendaraan",
+    "equipment": "Perlengkapan",
+    "other": "Lainnya"
+  },
+  "status": {
+    "active": "Aktif",
+    "inactive": "Tidak aktif"
+  },
+  "empty": "Belum ada aset.",
+  "menu": {
+    "edit": "Ubah aset",
+    "delete": "Hapus aset"
+  },
+  "toast": {
+    "removed": "{{name}} dihapus",
+    "deleteError": "Aset tidak dapat dihapus"
+  },
+  "add": {
+    "trigger": "Aset baru",
+    "title": "Aset baru",
+    "description": "Sesuatu yang dapat dipinjamkan gereja, seperti mobil atau proyektor.",
+    "nameLabel": "Nama",
+    "namePlaceholder": "mis. Mobil gereja",
+    "categoryLabel": "Kategori",
+    "descriptionLabel": "Deskripsi",
+    "descriptionPlaceholder": "mis. Plat B 1234 XY, 8 penumpang",
+    "adding": "Menambahkan…",
+    "submit": "Tambah aset",
+    "success": "{{name}} ditambahkan",
+    "error": "Aset tidak dapat ditambahkan"
+  },
+  "edit": {
+    "title": "Ubah aset",
+    "description": "Perbarui detail aset ini.",
+    "nameLabel": "Nama",
+    "categoryLabel": "Kategori",
+    "descriptionLabel": "Deskripsi",
+    "activeLabel": "Aktif (dapat dipesan)",
+    "saveChanges": "Simpan perubahan",
+    "success": "{{name}} diperbarui",
+    "error": "Aset tidak dapat diperbarui"
+  }
+}

@@ -21,6 +21,10 @@ import groupsEn from "./locales/en/groups.json"
 import groupsId from "./locales/id/groups.json"
 import roomsEn from "./locales/en/rooms.json"
 import roomsId from "./locales/id/rooms.json"
+import assetsEn from "./locales/en/assets.json"
+import assetsId from "./locales/id/assets.json"
+import bookingsEn from "./locales/en/bookings.json"
+import bookingsId from "./locales/id/bookings.json"
 import tagsEn from "./locales/en/tags.json"
 import tagsId from "./locales/id/tags.json"
 import teamEn from "./locales/en/team.json"
@@ -72,6 +76,8 @@ void i18n
         scheduling: schedulingEn,
         groups: groupsEn,
         rooms: roomsEn,
+        assets: assetsEn,
+        bookings: bookingsEn,
         tags: tagsEn,
         team: teamEn,
         invites: invitesEn,
@@ -95,6 +101,8 @@ void i18n
         scheduling: schedulingId,
         groups: groupsId,
         rooms: roomsId,
+        assets: assetsId,
+        bookings: bookingsId,
         tags: tagsId,
         team: teamId,
         invites: invitesId,

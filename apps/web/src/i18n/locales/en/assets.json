@@ -1,0 +1,53 @@
+{
+  "title": "Assets",
+  "subtitle": "Vehicles and equipment the church lends out.",
+  "table": {
+    "name": "Name",
+    "category": "Category",
+    "description": "Description",
+    "status": "Status"
+  },
+  "category": {
+    "vehicle": "Vehicle",
+    "equipment": "Equipment",
+    "other": "Other"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "empty": "No assets yet.",
+  "menu": {
+    "edit": "Edit asset",
+    "delete": "Delete asset"
+  },
+  "toast": {
+    "removed": "{{name}} removed",
+    "deleteError": "Could not delete asset"
+  },
+  "add": {
+    "trigger": "New asset",
+    "title": "New asset",
+    "description": "Something the church can lend out, such as a van or a projector.",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Church van",
+    "categoryLabel": "Category",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "e.g. Plate B 1234 XY, seats 8",
+    "adding": "Adding…",
+    "submit": "Add asset",
+    "success": "{{name}} added",
+    "error": "Could not add asset"
+  },
+  "edit": {
+    "title": "Edit asset",
+    "description": "Update details for this asset.",
+    "nameLabel": "Name",
+    "categoryLabel": "Category",
+    "descriptionLabel": "Description",
+    "activeLabel": "Active (can be booked)",
+    "saveChanges": "Save changes",
+    "success": "{{name}} updated",
+    "error": "Could not update asset"
+  }
+}

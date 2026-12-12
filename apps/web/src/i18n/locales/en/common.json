@@ -10,6 +10,8 @@
     "events": "Events",
     "scheduling": "Scheduling",
     "rooms": "Rooms",
+    "assets": "Assets",
+    "bookings": "Bookings",
     "tags": "Tags",
     "invites": "Invites",
     "team": "Team",

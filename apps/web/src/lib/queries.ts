@@ -54,6 +54,12 @@ import type {
   JourneyStageCreateInput,
   JourneyStageUpdateInput,
   DashboardResponse,
+  AssetCreateInput,
+  AssetResponse,
+  AssetUpdateInput,
+  BookingCreateInput,
+  BookingResponse,
+  BookingUpdateInput,
   EventCreateInput,
   EventResponse,
   EventUpdateInput,
@@ -163,6 +169,20 @@ export function useRooms() {
   return useQuery({
     queryKey: ["rooms"],
     queryFn: () => apiFetch<RoomResponse[]>("/rooms"),
+  })
+}
+
+export function useAssets() {
+  return useQuery({
+    queryKey: ["assets"],
+    queryFn: () => apiFetch<AssetResponse[]>("/assets"),
+  })
+}
+
+export function useBookings() {
+  return useQuery({
+    queryKey: ["bookings"],
+    queryFn: () => apiFetch<BookingResponse[]>("/bookings"),
   })
 }
 
@@ -385,6 +405,7 @@ export function useUpdateRoom() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["rooms"] })
       void qc.invalidateQueries({ queryKey: ["events"] })
+      void qc.invalidateQueries({ queryKey: ["bookings"] })
     },
   })
 }
@@ -400,12 +421,77 @@ export function useDeleteRoom() {
   })
 }
 
+export function useCreateAsset() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: AssetCreateInput) =>
+      apiFetch<AssetResponse>("/assets", { method: "POST", body: input }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["assets"] }),
+  })
+}
+
+export function useUpdateAsset() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...input }: AssetUpdateInput & { id: string }) =>
+      apiFetch<AssetResponse>(`/assets/${id}`, { method: "PATCH", body: input }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["assets"] })
+      void qc.invalidateQueries({ queryKey: ["events"] })
+      void qc.invalidateQueries({ queryKey: ["bookings"] })
+    },
+  })
+}
+
+export function useDeleteAsset() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<void>(`/assets/${id}`, { method: "DELETE" }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["assets"] }),
+  })
+}
+
+export function useCreateBooking() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: BookingCreateInput) =>
+      apiFetch<BookingResponse>("/bookings", { method: "POST", body: input }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["bookings"] }),
+  })
+}
+
+export function useUpdateBooking() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...input }: BookingUpdateInput & { id: string }) =>
+      apiFetch<BookingResponse>(`/bookings/${id}`, { method: "PATCH", body: input }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["bookings"] })
+      void qc.invalidateQueries({ queryKey: ["events"] })
+    },
+  })
+}
+
+export function useDeleteBooking() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch<void>(`/bookings/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["bookings"] })
+      void qc.invalidateQueries({ queryKey: ["events"] })
+    },
+  })
+}
+
 export function useCreateEvent() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: EventCreateInput) =>
       apiFetch<EventResponse>("/events", { method: "POST", body: input }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["events"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["events"] })
+      void qc.invalidateQueries({ queryKey: ["bookings"] })
+    },
   })
 }
 
@@ -414,7 +500,10 @@ export function useUpdateEvent() {
   return useMutation({
     mutationFn: ({ id, ...input }: EventUpdateInput & { id: string }) =>
       apiFetch<EventResponse>(`/events/${id}`, { method: "PATCH", body: input }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["events"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["events"] })
+      void qc.invalidateQueries({ queryKey: ["bookings"] })
+    },
   })
 }
 
@@ -422,7 +511,10 @@ export function useDeleteEvent() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => apiFetch<void>(`/events/${id}`, { method: "DELETE" }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["events"] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["events"] })
+      void qc.invalidateQueries({ queryKey: ["bookings"] })
+    },
   })
 }
 

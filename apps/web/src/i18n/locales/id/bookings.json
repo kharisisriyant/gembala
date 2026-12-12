@@ -1,0 +1,63 @@
+{
+  "title": "Pemesanan",
+  "subtitle": "Ruangan dan aset yang dipesan untuk acara atau peminjam.",
+  "filters": {
+    "all": "Semua sumber daya",
+    "rooms": "Ruangan",
+    "assets": "Aset",
+    "showCancelled": "Tampilkan yang dibatalkan"
+  },
+  "table": {
+    "resource": "Sumber daya",
+    "title": "Pemesanan",
+    "when": "Waktu",
+    "borrower": "Peminjam",
+    "status": "Status"
+  },
+  "resourceType": {
+    "room": "Ruangan",
+    "asset": "Aset"
+  },
+  "status": {
+    "confirmed": "Terkonfirmasi",
+    "cancelled": "Dibatalkan"
+  },
+  "forEvent": "Untuk sebuah acara",
+  "empty": "Belum ada pemesanan.",
+  "menu": {
+    "cancel": "Batalkan pemesanan",
+    "restore": "Pulihkan pemesanan",
+    "delete": "Hapus pemesanan"
+  },
+  "toast": {
+    "cancelled": "Pemesanan dibatalkan",
+    "restored": "Pemesanan dipulihkan",
+    "removed": "Pemesanan dihapus",
+    "updateError": "Pemesanan tidak dapat diperbarui",
+    "deleteError": "Pemesanan tidak dapat dihapus"
+  },
+  "add": {
+    "trigger": "Pemesanan baru",
+    "title": "Pemesanan baru",
+    "description": "Pesan ruangan atau aset tanpa acara.",
+    "resourceLabel": "Ruangan atau aset",
+    "resourcePlaceholder": "Pilih yang akan dipesan",
+    "roomsGroup": "Ruangan",
+    "assetsGroup": "Aset",
+    "titleLabel": "Keperluan",
+    "titlePlaceholder": "mis. Transportasi retret pemuda",
+    "startsLabel": "Mulai",
+    "endsLabel": "Selesai",
+    "memberLabel": "Anggota (opsional)",
+    "noMember": "Bukan anggota / pihak luar",
+    "borrowerLabel": "Nama peminjam",
+    "borrowerPlaceholder": "Siapa yang meminjam?",
+    "contactLabel": "Kontak",
+    "contactPlaceholder": "Telepon atau email",
+    "notesLabel": "Catatan",
+    "adding": "Memesan…",
+    "submit": "Pesan",
+    "success": "{{title}} dipesan",
+    "error": "Pemesanan tidak dapat dibuat"
+  }
+}

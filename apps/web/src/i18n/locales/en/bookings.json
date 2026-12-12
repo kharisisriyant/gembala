@@ -1,0 +1,63 @@
+{
+  "title": "Bookings",
+  "subtitle": "Rooms and assets reserved by event or by borrower.",
+  "filters": {
+    "all": "All resources",
+    "rooms": "Rooms",
+    "assets": "Assets",
+    "showCancelled": "Show cancelled"
+  },
+  "table": {
+    "resource": "Resource",
+    "title": "Booking",
+    "when": "When",
+    "borrower": "Borrower",
+    "status": "Status"
+  },
+  "resourceType": {
+    "room": "Room",
+    "asset": "Asset"
+  },
+  "status": {
+    "confirmed": "Confirmed",
+    "cancelled": "Cancelled"
+  },
+  "forEvent": "For an event",
+  "empty": "No bookings yet.",
+  "menu": {
+    "cancel": "Cancel booking",
+    "restore": "Restore booking",
+    "delete": "Delete booking"
+  },
+  "toast": {
+    "cancelled": "Booking cancelled",
+    "restored": "Booking restored",
+    "removed": "Booking deleted",
+    "updateError": "Could not update booking",
+    "deleteError": "Could not delete booking"
+  },
+  "add": {
+    "trigger": "New booking",
+    "title": "New booking",
+    "description": "Reserve a room or an asset without an event.",
+    "resourceLabel": "Room or asset",
+    "resourcePlaceholder": "Choose what to book",
+    "roomsGroup": "Rooms",
+    "assetsGroup": "Assets",
+    "titleLabel": "Purpose",
+    "titlePlaceholder": "e.g. Youth retreat transport",
+    "startsLabel": "Starts",
+    "endsLabel": "Ends",
+    "memberLabel": "Member (optional)",
+    "noMember": "Not a member / outsider",
+    "borrowerLabel": "Borrower name",
+    "borrowerPlaceholder": "Who is borrowing?",
+    "contactLabel": "Contact",
+    "contactPlaceholder": "Phone or email",
+    "notesLabel": "Notes",
+    "adding": "Booking…",
+    "submit": "Book",
+    "success": "{{title}} booked",
+    "error": "Could not create booking"
+  }
+}
