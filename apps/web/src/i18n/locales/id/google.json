@@ -14,8 +14,8 @@
   "feedsHint": "Setiap pilihan adalah kalender terpisah di Google. Bagikan dari Google Calendar kepada orang yang perlu melihatnya.",
   "events": "Acara gereja",
   "eventsHint": "Semua acara, termasuk yang tidak ditandai publik.",
-  "rooms": "Pemakaian ruangan",
-  "roomsHint": "Acara yang memakai ruangan, dengan nama ruangan di judulnya.",
+  "rooms": "Penggunaan ruangan",
+  "roomsHint": "Pemesanan ruangan, dengan atau tanpa acara, berjudul nama ruangan.",
   "turnOffHint": "Menonaktifkan pilihan akan menghapus kalendernya dari Google.",
   "oneWay": "Sinkronisasi hanya satu arah: perubahan di Google akan ditimpa oleh Gembala.",
   "lastSynced": "Sinkronisasi penuh terakhir: {{time}}",
@@ -30,5 +30,7 @@
   "disconnect": "Putuskan",
   "disconnectConfirm": "Putuskan dan hapus kalender Gembala dari Google?",
   "disconnectYes": "Ya, putuskan",
-  "disconnected": "Google Calendar diputuskan."
+  "disconnected": "Google Calendar diputuskan.",
+  "assets": "Penggunaan aset",
+  "assetsHint": "Pemesanan aset seperti mobil atau perlengkapan, berjudul nama aset."
 }

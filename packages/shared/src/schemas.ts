@@ -1094,6 +1094,7 @@ export type AuthConfigResponse = { googleSignIn: boolean }
 export const googleCalendarSettingsSchema = z.object({
   syncEvents: z.boolean().optional(),
   syncRooms: z.boolean().optional(),
+  syncAssets: z.boolean().optional(),
 })
 export type GoogleCalendarSettingsInput = z.infer<typeof googleCalendarSettingsSchema>
 
@@ -1104,6 +1105,7 @@ export type GoogleCalendarStatusResponse = {
   googleEmail: string | null
   syncEvents: boolean
   syncRooms: boolean
+  syncAssets: boolean
   // Last sync failure, cleared by the next successful sync
   lastError: string | null
   lastSyncedAt: string | null

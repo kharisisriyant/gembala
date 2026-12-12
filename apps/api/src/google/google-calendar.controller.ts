@@ -52,7 +52,7 @@ export class GoogleCalendarController {
     res.redirect(`${this.config.getOrThrow<string>("WEB_ORIGIN")}/settings/google-calendar?result=${result}`)
   }
 
-  @ApiOperation({ summary: "Switch the events and room-usage calendars on or off" })
+  @ApiOperation({ summary: "Switch the events, rooms and assets calendars on or off" })
   @ApiOkResponse({ type: GoogleCalendarStatusResponseDto, description: "Switching a feed on creates its Google calendar; switching it off deletes that calendar" })
   @ApiNotFoundResponse({ description: "Google Calendar is not connected" })
   @ApiConflictResponse({ description: "Google access was revoked; reconnect" })

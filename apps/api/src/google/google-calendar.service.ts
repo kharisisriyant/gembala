@@ -1,20 +1,24 @@
 import { BadGatewayException, BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common"
 import { APP_TIME_ZONE, type GoogleCalendarSettingsInput, type GoogleCalendarStatusResponse } from "@gembala/shared"
-import type { bookings, events, rooms } from "../db/schema"
+import type { assets, bookings, events, rooms } from "../db/schema"
 import { GoogleApiError, GoogleCalendarClient, type GoogleEventBody } from "./google-calendar.client"
 import { GoogleCalendarRepository, type GoogleCalendarConnection } from "./google-calendar.repository"
 import { CALENDAR_SCOPE, GoogleAuthRevokedError, GoogleOAuthService } from "./google-oauth.service"
 
-type Feed = "events" | "rooms"
-type RoomBooking = {
+type Feed = "events" | "rooms" | "assets"
+type FeedBooking = {
   booking: typeof bookings.$inferSelect
-  room: typeof rooms.$inferSelect
+  room: typeof rooms.$inferSelect | null
+  asset: typeof assets.$inferSelect | null
   event: typeof events.$inferSelect | null
 }
 
-const FEEDS: Feed[] = ["events", "rooms"]
-const CALENDAR_COLUMN = { events: "eventsCalendarId", rooms: "roomsCalendarId" } as const
-const CALENDAR_LABEL = { events: "Events", rooms: "Rooms" } as const
+const FEEDS: Feed[] = ["events", "rooms", "assets"]
+const CALENDAR_COLUMN = { events: "eventsCalendarId", rooms: "roomsCalendarId", assets: "assetsCalendarId" } as const
+const CALENDAR_LABEL = { events: "Events", rooms: "Rooms", assets: "Assets" } as const
+const anyFeedOn = (conn: GoogleCalendarConnection) => FEEDS.some((feed) => conn[CALENDAR_COLUMN[feed]])
+// A booking belongs to the rooms feed or the assets feed, by what it books.
+const bookingFeed = ({ room }: FeedBooking): Feed => (room ? "rooms" : "assets")
 // How far back a full sync reaches; older events are left as they are in Google.
 const SYNC_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
 const REVOKED_MESSAGE = "Google access was revoked. Reconnect Google Calendar."
@@ -33,14 +37,15 @@ const eventBody = (event: typeof events.$inferSelect, roomNames: string[]): Goog
   end: { dateTime: event.endAt.toISOString() },
 })
 
-// The rooms feed holds confirmed room bookings, whether or not an event owns them.
-// Null when the booking does not belong in the feed.
-function bookingBody({ booking, room, event }: RoomBooking): GoogleEventBody | null {
+// The rooms and assets feeds hold confirmed bookings, whether or not an event owns them.
+// Null when the booking does not belong in a feed.
+function bookingBody({ booking, room, asset, event }: FeedBooking): GoogleEventBody | null {
   if (booking.status !== "confirmed") return null
+  const name = (room ?? asset)!.name
   return {
-    summary: `${room.name}: ${booking.title}`,
+    summary: `${name}: ${booking.title}`,
     description: event?.description ?? booking.notes,
-    location: room.name,
+    location: name,
     start: { dateTime: booking.startAt.toISOString() },
     end: { dateTime: booking.endAt.toISOString() },
   }
@@ -67,6 +72,7 @@ export class GoogleCalendarService {
       googleEmail: conn?.googleEmail ?? null,
       syncEvents: Boolean(conn?.eventsCalendarId),
       syncRooms: Boolean(conn?.roomsCalendarId),
+      syncAssets: Boolean(conn?.assetsCalendarId),
       lastError: conn?.lastError ?? null,
       lastSyncedAt: conn?.lastSyncedAt?.toISOString() ?? null,
     }
@@ -94,15 +100,16 @@ export class GoogleCalendarService {
       refreshTokenEnc: this.oauth.encrypt(tokens.refreshToken),
       eventsCalendarId: carried?.eventsCalendarId ?? null,
       roomsCalendarId: carried?.roomsCalendarId ?? null,
+      assetsCalendarId: carried?.assetsCalendarId ?? null,
       lastError: null,
     })
     this.accessTokens.delete(orgId)
-    if (conn.eventsCalendarId || conn.roomsCalendarId) this.orgChanged(orgId)
+    if (anyFeedOn(conn)) this.orgChanged(orgId)
   }
 
   async updateSettings(orgId: string, input: GoogleCalendarSettingsInput): Promise<GoogleCalendarStatusResponse> {
     let conn = await this.requireConnection(orgId)
-    const wanted = { events: input.syncEvents, rooms: input.syncRooms }
+    const wanted = { events: input.syncEvents, rooms: input.syncRooms, assets: input.syncAssets }
     await this.foreground(async () => {
       const token = await this.accessToken(conn)
       for (const feed of FEEDS) {
@@ -115,7 +122,7 @@ export class GoogleCalendarService {
         }
       }
     })
-    if (conn.eventsCalendarId || conn.roomsCalendarId) this.orgChanged(orgId)
+    if (anyFeedOn(conn)) this.orgChanged(orgId)
     return this.status(orgId)
   }
 
@@ -173,17 +180,22 @@ export class GoogleCalendarService {
     }
   }
 
-  // Pushes bookings (created, changed, cancelled or deleted) to the rooms calendar.
+  // Pushes bookings (created, changed, cancelled or deleted) to the rooms and assets calendars.
   async syncBookings(orgId: string, bookingIds: string[]): Promise<void> {
     const conn = await this.repo.findByOrg(orgId)
-    if (!conn?.roomsCalendarId) return
+    if (!conn?.roomsCalendarId && !conn?.assetsCalendarId) return
     try {
       const token = await this.accessToken(conn)
       for (const id of bookingIds) {
-        const row = await this.repo.roomBooking(orgId, id)
+        const row = await this.repo.booking(orgId, id)
         const body = row ? bookingBody(row) : null
-        if (body) await this.client.upsertEvent(token, conn.roomsCalendarId, googleEventId(id), body)
-        else await this.client.deleteEvent(token, conn.roomsCalendarId, googleEventId(id))
+        // A deleted booking no longer says which feed it was in, so clear it from both.
+        for (const feed of ["rooms", "assets"] as const) {
+          const calendarId = conn[CALENDAR_COLUMN[feed]]
+          if (!calendarId) continue
+          if (row && body && bookingFeed(row) === feed) await this.client.upsertEvent(token, calendarId, googleEventId(id), body)
+          else await this.client.deleteEvent(token, calendarId, googleEventId(id))
+        }
       }
     } catch (err) {
       await this.recordFailure(orgId, err)
@@ -194,24 +206,27 @@ export class GoogleCalendarService {
   // recreating a calendar that was deleted in Google.
   async reconcile(orgId: string): Promise<void> {
     let conn = await this.repo.findByOrg(orgId)
-    if (!conn || (!conn.eventsCalendarId && !conn.roomsCalendarId)) return
+    if (!conn || !anyFeedOn(conn)) return
     try {
       const token = await this.accessToken(conn)
       const cutoff = new Date(Date.now() - SYNC_WINDOW_MS)
-      const roomBookings = await this.repo.confirmedRoomBookingsEndingAfter(orgId, cutoff)
+      const confirmed = await this.repo.confirmedBookingsEndingAfter(orgId, cutoff)
       const roomNamesByEvent = new Map<string, string[]>()
-      for (const { booking, room } of roomBookings) {
-        if (booking.eventId) roomNamesByEvent.set(booking.eventId, [...(roomNamesByEvent.get(booking.eventId) ?? []), room.name])
+      for (const { booking, room } of confirmed) {
+        if (booking.eventId && room) roomNamesByEvent.set(booking.eventId, [...(roomNamesByEvent.get(booking.eventId) ?? []), room.name])
       }
+      const bookingItems = (feed: Feed) =>
+        confirmed.flatMap((r) => {
+          const body = bookingFeed(r) === feed ? bookingBody(r) : null
+          return body ? [{ id: r.booking.id, body }] : []
+        })
       const items: Record<Feed, { id: string; body: GoogleEventBody }[]> = {
         events: (await this.repo.eventsEndingAfter(orgId, cutoff)).map((e) => ({
           id: e.id,
           body: eventBody(e, roomNamesByEvent.get(e.id) ?? []),
         })),
-        rooms: roomBookings.flatMap((r) => {
-          const body = bookingBody(r)
-          return body ? [{ id: r.booking.id, body }] : []
-        }),
+        rooms: bookingItems("rooms"),
+        assets: bookingItems("assets"),
       }
       for (const feed of FEEDS) {
         let calendarId = conn[CALENDAR_COLUMN[feed]]

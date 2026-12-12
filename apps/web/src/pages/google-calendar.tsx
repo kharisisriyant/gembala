@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { CalendarSync, CheckCircle2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router-dom"
+import type { GoogleCalendarSettingsInput } from "@gembala/shared"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -51,7 +52,7 @@ export function GoogleCalendarPage() {
     }
   }
 
-  const setFeed = (input: { syncEvents: boolean } | { syncRooms: boolean }) =>
+  const setFeed = (input: GoogleCalendarSettingsInput) =>
     update.mutate(input, {
       onError: (err) => toast.error(err instanceof Error ? err.message : t("updateError")),
     })
@@ -149,6 +150,18 @@ export function GoogleCalendarPage() {
                     <span className="text-muted-foreground block text-sm">{t("roomsHint")}</span>
                   </span>
                 </label>
+                <label className="flex items-start gap-3">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={data.syncAssets}
+                    disabled={update.isPending}
+                    onCheckedChange={(checked) => setFeed({ syncAssets: checked === true })}
+                  />
+                  <span>
+                    <span className="block text-sm font-medium">{t("assets")}</span>
+                    <span className="text-muted-foreground block text-sm">{t("assetsHint")}</span>
+                  </span>
+                </label>
               </div>
               <p className="text-muted-foreground mt-3 text-xs">{t("turnOffHint")}</p>
               <p className="text-muted-foreground mt-1 text-xs">{t("oneWay")}</p>
@@ -158,7 +171,7 @@ export function GoogleCalendarPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={sync.isPending || !(data.syncEvents || data.syncRooms)}
+                disabled={sync.isPending || !(data.syncEvents || data.syncRooms || data.syncAssets)}
                 onClick={syncNow}
               >
                 {sync.isPending ? t("syncing") : t("syncNow")}

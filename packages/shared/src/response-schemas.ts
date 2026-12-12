@@ -603,6 +603,7 @@ export const googleCalendarStatusResponseSchema = z.object({
   googleEmail: z.string().nullable(),
   syncEvents: z.boolean(),
   syncRooms: z.boolean(),
+  syncAssets: z.boolean(),
   lastError: z.string().nullable(),
   lastSyncedAt: z.string().nullable(),
 }) satisfies z.ZodType<GoogleCalendarStatusResponse>

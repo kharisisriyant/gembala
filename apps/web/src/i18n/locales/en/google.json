@@ -15,7 +15,7 @@
   "events": "Church events",
   "eventsHint": "Every event, including ones not marked public.",
   "rooms": "Room usage",
-  "roomsHint": "Events that have a room, titled with the room name.",
+  "roomsHint": "Room bookings, with or without an event, titled with the room name.",
   "turnOffHint": "Turning an option off deletes its calendar from Google.",
   "oneWay": "Sync is one way: changes made in Google are overwritten by Gembala.",
   "lastSynced": "Last full sync: {{time}}",
@@ -30,5 +30,7 @@
   "disconnect": "Disconnect",
   "disconnectConfirm": "Disconnect and delete the Gembala calendars from Google?",
   "disconnectYes": "Yes, disconnect",
-  "disconnected": "Google Calendar disconnected."
+  "disconnected": "Google Calendar disconnected.",
+  "assets": "Asset usage",
+  "assetsHint": "Asset bookings such as the van or equipment, titled with the asset name."
 }

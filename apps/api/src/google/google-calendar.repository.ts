@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common"
 import { and, eq, gte } from "drizzle-orm"
 import { InjectDb, type Db } from "../db/drizzle.module"
-import { bookings, events, googleCalendarConnections, organizations, rooms } from "../db/schema"
+import { assets, bookings, events, googleCalendarConnections, organizations, rooms } from "../db/schema"
 
 export type GoogleCalendarConnection = typeof googleCalendarConnections.$inferSelect
 export type GoogleCalendarConnectionPatch = Partial<Omit<typeof googleCalendarConnections.$inferInsert, "orgId">>
@@ -65,23 +65,24 @@ export class GoogleCalendarRepository {
     return rows.map((r) => r.name).sort((a, b) => a.localeCompare(b))
   }
 
-  // A booking with its room and, when it belongs to one, its event (for the description).
-  async roomBooking(orgId: string, bookingId: string) {
-    const [row] = await this.roomBookingQuery().where(and(eq(bookings.id, bookingId), eq(bookings.orgId, orgId)))
+  // A booking with its room or asset and, when it belongs to one, its event (for the description).
+  async booking(orgId: string, bookingId: string) {
+    const [row] = await this.bookingQuery().where(and(eq(bookings.id, bookingId), eq(bookings.orgId, orgId)))
     return row
   }
 
-  async confirmedRoomBookingsEndingAfter(orgId: string, cutoff: Date) {
-    return this.roomBookingQuery().where(
+  async confirmedBookingsEndingAfter(orgId: string, cutoff: Date) {
+    return this.bookingQuery().where(
       and(eq(bookings.orgId, orgId), eq(bookings.status, "confirmed"), gte(bookings.endAt, cutoff)),
     )
   }
 
-  private roomBookingQuery() {
+  private bookingQuery() {
     return this.db
-      .select({ booking: bookings, room: rooms, event: events })
+      .select({ booking: bookings, room: rooms, asset: assets, event: events })
       .from(bookings)
-      .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+      .leftJoin(rooms, eq(rooms.id, bookings.roomId))
+      .leftJoin(assets, eq(assets.id, bookings.assetId))
       .leftJoin(events, eq(events.id, bookings.eventId))
   }
 }
