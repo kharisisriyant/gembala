@@ -29,6 +29,8 @@ export const permissionResourceSchema = z.enum([
   "tags",
   "invites",
   "rooms",
+  "assets",
+  "bookings",
   "events",
   "scheduling",
   "care_requests",
@@ -384,11 +386,22 @@ export type RoomResponse = {
 // Events
 // ---------------------------------------------------------------------------
 
+export const bookingResourceTypeSchema = z.enum(["room", "asset"])
+export type BookingResourceType = z.infer<typeof bookingResourceTypeSchema>
+
+export const bookingResourceRefSchema = z.object({
+  type: bookingResourceTypeSchema,
+  id: z.string().uuid(),
+})
+export type BookingResourceRef = z.infer<typeof bookingResourceRefSchema>
+
+export type EventResourceResponse = { type: BookingResourceType; id: string; name: string }
+
 export const eventCreateSchema = z
   .object({
     title: z.string().min(1).max(100),
     description: z.string().max(2000).or(z.literal("")),
-    roomId: z.string().uuid().nullable().optional(),
+    resources: z.array(bookingResourceRefSchema).max(20).default([]),
     startAt: z.coerce.date(),
     endAt: z.coerce.date(),
     isPublic: z.boolean().default(false),
@@ -399,7 +412,8 @@ export type EventCreateInput = z.infer<typeof eventCreateSchema>
 export const eventUpdateSchema = z.object({
   title: z.string().min(1).max(100).optional(),
   description: z.string().max(2000).or(z.literal("")).optional(),
-  roomId: z.string().uuid().nullable().optional(),
+  // When present, replaces the event's whole resource list.
+  resources: z.array(bookingResourceRefSchema).max(20).optional(),
   startAt: z.coerce.date().optional(),
   endAt: z.coerce.date().optional(),
   isPublic: z.boolean().optional(),
@@ -413,7 +427,63 @@ export type EventResponse = {
   startAt: string
   endAt: string
   isPublic: boolean
-  room: { id: string; name: string } | null
+  resources: EventResourceResponse[]
+}
+
+// ---------------------------------------------------------------------------
+// Bookings
+// ---------------------------------------------------------------------------
+
+export const bookingStatusSchema = z.enum(["confirmed", "cancelled"])
+export type BookingStatus = z.infer<typeof bookingStatusSchema>
+
+export const bookingCreateSchema = z
+  .object({
+    resource: bookingResourceRefSchema,
+    title: z.string().min(1).max(100),
+    startAt: z.coerce.date(),
+    endAt: z.coerce.date(),
+    memberId: z.string().uuid().nullable().optional(),
+    borrowerName: z.string().trim().min(1).max(100),
+    borrowerContact: z.string().max(100).default(""),
+    notes: z.string().max(2000).default(""),
+  })
+  .refine((v) => v.endAt > v.startAt, { message: "end must be after start", path: ["endAt"] })
+export type BookingCreateInput = z.infer<typeof bookingCreateSchema>
+
+export const bookingUpdateSchema = z.object({
+  title: z.string().min(1).max(100).optional(),
+  startAt: z.coerce.date().optional(),
+  endAt: z.coerce.date().optional(),
+  status: bookingStatusSchema.optional(),
+  memberId: z.string().uuid().nullable().optional(),
+  borrowerName: z.string().max(100).optional(),
+  borrowerContact: z.string().max(100).optional(),
+  notes: z.string().max(2000).optional(),
+})
+export type BookingUpdateInput = z.infer<typeof bookingUpdateSchema>
+
+export const bookingListQuerySchema = z.object({
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  roomId: z.string().uuid().optional(),
+  assetId: z.string().uuid().optional(),
+  status: bookingStatusSchema.optional(),
+})
+export type BookingListQuery = z.infer<typeof bookingListQuerySchema>
+
+export type BookingResponse = {
+  id: string
+  resource: EventResourceResponse
+  eventId: string | null
+  title: string
+  startAt: string
+  endAt: string
+  status: BookingStatus
+  memberId: string | null
+  borrowerName: string
+  borrowerContact: string
+  notes: string
 }
 
 // ---------------------------------------------------------------------------

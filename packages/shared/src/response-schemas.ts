@@ -75,6 +75,7 @@ import {
   type RoleResponse,
   type RoleTemplateResponse,
   type RoomResponse,
+  type BookingResponse,
   type ScheduleEventDetailResponse,
   type ScheduleEventResponse,
   type ServiceInstanceResponse,
@@ -252,6 +253,12 @@ export const roomResponseSchema = z.object({
   isActive: z.boolean(),
 }) satisfies z.ZodType<RoomResponse>
 
+const eventResourceSchema = z.object({
+  type: z.enum(["room", "asset"]),
+  id: z.string().uuid(),
+  name: z.string(),
+})
+
 export const eventResponseSchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
@@ -259,8 +266,22 @@ export const eventResponseSchema = z.object({
   startAt: z.string().describe("ISO 8601 timestamp"),
   endAt: z.string().describe("ISO 8601 timestamp"),
   isPublic: z.boolean(),
-  room: idName.nullable(),
+  resources: z.array(eventResourceSchema),
 }) satisfies z.ZodType<EventResponse>
+
+export const bookingResponseSchema = z.object({
+  id: z.string().uuid(),
+  resource: eventResourceSchema,
+  eventId: z.string().uuid().nullable(),
+  title: z.string(),
+  startAt: z.string().describe("ISO 8601 timestamp"),
+  endAt: z.string().describe("ISO 8601 timestamp"),
+  status: z.enum(["confirmed", "cancelled"]),
+  memberId: z.string().uuid().nullable(),
+  borrowerName: z.string(),
+  borrowerContact: z.string(),
+  notes: z.string(),
+}) satisfies z.ZodType<BookingResponse>
 
 export const instanceTypeResponseSchema = z.object({
   id: z.string().uuid(),
