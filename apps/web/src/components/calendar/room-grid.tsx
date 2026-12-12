@@ -1,4 +1,5 @@
 import type { EventResponse, RoomResponse } from "@gembala/shared"
+import { eventUsesRoom } from "@/lib/event-resources"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 import { eventsOn, sameDay, useCalendarFormat } from "@/lib/calendar"
@@ -43,7 +44,7 @@ export function RoomGrid({
           {days.map((d) => (
             <div key={d.getTime()} className="min-h-16 space-y-1 border-r p-1.5 last:border-r-0">
               {eventsOn(events, d)
-                .filter((e) => e.room?.id === r.id)
+                .filter((e) => eventUsesRoom(e, r.id))
                 .map((e) => (
                   <EventLink
                     key={e.id}

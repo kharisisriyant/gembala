@@ -80,6 +80,8 @@ export function RoleFormDialog({
     tags: t("common:nav.tags"),
     invites: t("common:nav.invites"),
     rooms: t("common:nav.rooms"),
+    assets: t("permissions.resources.assets"),
+    bookings: t("permissions.resources.bookings"),
     events: t("common:nav.events"),
     scheduling: t("common:nav.scheduling"),
     care_requests: t("common:nav.careRequests"),

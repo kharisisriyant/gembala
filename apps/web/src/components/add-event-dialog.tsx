@@ -54,7 +54,7 @@ export function AddEventDialog() {
       await createEvent.mutateAsync({
         title,
         description,
-        roomId: roomId === NO_ROOM ? null : roomId,
+        resources: roomId === NO_ROOM ? [] : [{ type: "room", id: roomId }],
         startAt: new Date(startAt),
         endAt: new Date(endAt),
         isPublic,

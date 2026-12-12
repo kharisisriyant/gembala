@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import { resourceNames } from "@/lib/event-resources"
 import type { EventResponse } from "@gembala/shared"
 import { cn } from "@/lib/utils"
 import { addDays, eventsOn, sameDay, useCalendarFormat } from "@/lib/calendar"
@@ -100,7 +101,7 @@ export function TimeGrid({ days, today, events }: { days: Date[]; today: Date; e
                   <div className="truncate font-medium">{p.event.title}</div>
                   <div className="truncate opacity-80">
                     {fmt.time(p.event.startAt)}–{fmt.time(p.event.endAt)}
-                    {p.event.room && ` · ${p.event.room.name}`}
+                    {p.event.resources.length > 0 && ` · ${resourceNames(p.event)}`}
                   </div>
                 </EventLink>
               ))}

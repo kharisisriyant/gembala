@@ -34,7 +34,9 @@
   },
   "permissions": {
     "resources": {
-      "households": "Keluarga"
+      "households": "Keluarga",
+      "assets": "Aset",
+      "bookings": "Pemesanan"
     },
     "actions": {
       "create": "buat",

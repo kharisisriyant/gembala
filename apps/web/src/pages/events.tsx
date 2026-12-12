@@ -1,4 +1,5 @@
 import { toast } from "sonner"
+import { resourceNames } from "@/lib/event-resources"
 import { useTranslation } from "react-i18next"
 import { MoreHorizontal, Pencil, Trash2, MapPin, Globe } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
@@ -70,9 +71,9 @@ export function EventsPage() {
                   <TableCell className="text-muted-foreground">{formatDateTime(e.startAt)}</TableCell>
                   <TableCell className="text-muted-foreground">{formatDateTime(e.endAt)}</TableCell>
                   <TableCell className="text-muted-foreground">
-                    {e.room ? (
+                    {e.resources.length > 0 ? (
                       <span className="flex items-center gap-1">
-                        <MapPin className="size-3.5" /> {e.room.name}
+                        <MapPin className="size-3.5" /> {resourceNames(e)}
                       </span>
                     ) : (
                       "—"

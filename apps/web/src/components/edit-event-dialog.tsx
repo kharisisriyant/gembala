@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { eventRoomId, withRoom } from "@/lib/event-resources"
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 import type { EventResponse } from "@gembala/shared"
@@ -42,7 +43,7 @@ export function EditEventDialog({
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(event.title)
   const [description, setDescription] = useState(event.description)
-  const [roomId, setRoomId] = useState(event.room?.id ?? NO_ROOM)
+  const [roomId, setRoomId] = useState(eventRoomId(event) ?? NO_ROOM)
   const [startAt, setStartAt] = useState(toLocalInputValue(event.startAt))
   const [endAt, setEndAt] = useState(toLocalInputValue(event.endAt))
   const [isPublic, setIsPublic] = useState(event.isPublic)
@@ -51,7 +52,7 @@ export function EditEventDialog({
     if (v) {
       setTitle(event.title)
       setDescription(event.description)
-      setRoomId(event.room?.id ?? NO_ROOM)
+      setRoomId(eventRoomId(event) ?? NO_ROOM)
       setStartAt(toLocalInputValue(event.startAt))
       setEndAt(toLocalInputValue(event.endAt))
       setIsPublic(event.isPublic)
@@ -65,7 +66,7 @@ export function EditEventDialog({
         id: event.id,
         title,
         description,
-        roomId: roomId === NO_ROOM ? null : roomId,
+        resources: withRoom(event, roomId === NO_ROOM ? null : roomId),
         startAt: new Date(startAt),
         endAt: new Date(endAt),
         isPublic,

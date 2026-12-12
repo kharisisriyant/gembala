@@ -1,4 +1,5 @@
 import type { EventResponse } from "@gembala/shared"
+import { resourceNames } from "@/lib/event-resources"
 import { useTranslation } from "react-i18next"
 import { Globe, MapPin } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -31,9 +32,9 @@ export function Agenda({ days, events }: { days: Date[]; events: EventResponse[]
                   {fmt.time(e.startAt)}–{fmt.time(e.endAt)}
                 </span>
                 <span className="font-medium">{e.title}</span>
-                {e.room && (
+                {e.resources.length > 0 && (
                   <span className="text-muted-foreground flex items-center gap-1">
-                    <MapPin className="size-3.5" /> {e.room.name}
+                    <MapPin className="size-3.5" /> {resourceNames(e)}
                   </span>
                 )}
                 {e.isPublic && (
