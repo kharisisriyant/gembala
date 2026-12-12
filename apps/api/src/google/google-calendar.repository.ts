@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common"
 import { and, eq, gte } from "drizzle-orm"
 import { InjectDb, type Db } from "../db/drizzle.module"
-import { events, googleCalendarConnections, organizations, rooms } from "../db/schema"
+import { bookings, events, googleCalendarConnections, organizations, rooms } from "../db/schema"
 
 export type GoogleCalendarConnection = typeof googleCalendarConnections.$inferSelect
 export type GoogleCalendarConnectionPatch = Partial<Omit<typeof googleCalendarConnections.$inferInsert, "orgId">>
@@ -47,20 +47,41 @@ export class GoogleCalendarRepository {
     return row?.name
   }
 
-  async eventWithRoom(orgId: string, eventId: string) {
-    const [row] = await this.db
-      .select({ event: events, room: rooms })
-      .from(events)
-      .leftJoin(rooms, eq(rooms.id, events.roomId))
-      .where(and(eq(events.id, eventId), eq(events.orgId, orgId)))
+  async findEvent(orgId: string, eventId: string) {
+    const [row] = await this.db.select().from(events).where(and(eq(events.id, eventId), eq(events.orgId, orgId)))
     return row
   }
 
-  async eventsWithRoomEndingAfter(orgId: string, cutoff: Date) {
+  async eventsEndingAfter(orgId: string, cutoff: Date) {
+    return this.db.select().from(events).where(and(eq(events.orgId, orgId), gte(events.endAt, cutoff)))
+  }
+
+  async roomNamesForEvent(orgId: string, eventId: string) {
+    const rows = await this.db
+      .select({ name: rooms.name })
+      .from(bookings)
+      .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+      .where(and(eq(bookings.orgId, orgId), eq(bookings.eventId, eventId), eq(bookings.status, "confirmed")))
+    return rows.map((r) => r.name).sort((a, b) => a.localeCompare(b))
+  }
+
+  // A booking with its room and, when it belongs to one, its event (for the description).
+  async roomBooking(orgId: string, bookingId: string) {
+    const [row] = await this.roomBookingQuery().where(and(eq(bookings.id, bookingId), eq(bookings.orgId, orgId)))
+    return row
+  }
+
+  async confirmedRoomBookingsEndingAfter(orgId: string, cutoff: Date) {
+    return this.roomBookingQuery().where(
+      and(eq(bookings.orgId, orgId), eq(bookings.status, "confirmed"), gte(bookings.endAt, cutoff)),
+    )
+  }
+
+  private roomBookingQuery() {
     return this.db
-      .select({ event: events, room: rooms })
-      .from(events)
-      .leftJoin(rooms, eq(rooms.id, events.roomId))
-      .where(and(eq(events.orgId, orgId), gte(events.endAt, cutoff)))
+      .select({ booking: bookings, room: rooms, event: events })
+      .from(bookings)
+      .innerJoin(rooms, eq(rooms.id, bookings.roomId))
+      .leftJoin(events, eq(events.id, bookings.eventId))
   }
 }

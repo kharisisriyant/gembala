@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common"
+import { Body, Controller, Delete, ForbiddenException, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common"
 import { createZodDto } from "nestjs-zod"
 import { eventCreateSchema, eventUpdateSchema, type EventResponse } from "@gembala/shared"
-import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger"
+import { ApiConflictResponse, ApiForbiddenResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger"
 import { EventResponseDto } from "../swagger/response-dtos"
 import { CurrentAuth, RequirePermission } from "../authz/decorators"
 import type { AuthContext } from "../authz/auth-context"
@@ -9,6 +9,13 @@ import { EventsService } from "./events.service"
 
 class EventCreateDto extends createZodDto(eventCreateSchema) {}
 class EventUpdateDto extends createZodDto(eventUpdateSchema) {}
+
+// Choosing rooms or assets for an event books them, which needs its own permission.
+function assertCanBook(auth: AuthContext, resources: unknown[] | undefined): void {
+  if (!resources || resources.length === 0) return
+  if (auth.isSystemAdmin || auth.permissions.has("bookings:create")) return
+  throw new ForbiddenException("missing permission: bookings:create")
+}
 
 @ApiTags("Events")
 @Controller("events")
@@ -35,20 +42,23 @@ export class EventsController {
     return this.events.detail(auth.orgId, id)
   }
 
-  @ApiOperation({ summary: "Create an event, optionally booking a room" })
+  @ApiOperation({ summary: "Create an event, optionally booking rooms and assets" })
   @ApiCreatedResponse({ type: EventResponseDto })
-  @ApiNotFoundResponse({ description: "Room not found" })
-  @ApiConflictResponse({ description: "Room is already booked for that time" })
+  @ApiNotFoundResponse({ description: "Room or asset not found" })
+  @ApiForbiddenResponse({ description: "Booking resources needs the bookings:create permission" })
+  @ApiConflictResponse({ description: "A room or asset is inactive or already booked for that time" })
   @RequirePermission("events", "create")
   @Post()
   create(@CurrentAuth() auth: AuthContext, @Body() dto: EventCreateDto): Promise<EventResponse> {
+    assertCanBook(auth, dto.resources)
     return this.events.create(auth.orgId, dto)
   }
 
   @ApiOperation({ summary: "Update an event" })
   @ApiOkResponse({ type: EventResponseDto })
-  @ApiNotFoundResponse({ description: "Event or room not found" })
-  @ApiConflictResponse({ description: "Room is already booked, or end is not after start" })
+  @ApiNotFoundResponse({ description: "Event, room or asset not found" })
+  @ApiForbiddenResponse({ description: "Changing resources needs the bookings:create permission" })
+  @ApiConflictResponse({ description: "A room or asset is inactive or already booked, or end is not after start" })
   @RequirePermission("events", "update")
   @Patch(":id")
   update(
@@ -56,6 +66,7 @@ export class EventsController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: EventUpdateDto,
   ): Promise<EventResponse> {
+    assertCanBook(auth, dto.resources)
     return this.events.update(auth.orgId, id, dto)
   }
 

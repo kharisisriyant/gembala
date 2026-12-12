@@ -1,12 +1,16 @@
 import { BadGatewayException, BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common"
 import { APP_TIME_ZONE, type GoogleCalendarSettingsInput, type GoogleCalendarStatusResponse } from "@gembala/shared"
-import type { events, rooms } from "../db/schema"
+import type { bookings, events, rooms } from "../db/schema"
 import { GoogleApiError, GoogleCalendarClient, type GoogleEventBody } from "./google-calendar.client"
 import { GoogleCalendarRepository, type GoogleCalendarConnection } from "./google-calendar.repository"
 import { CALENDAR_SCOPE, GoogleAuthRevokedError, GoogleOAuthService } from "./google-oauth.service"
 
 type Feed = "events" | "rooms"
-type EventWithRoom = { event: typeof events.$inferSelect; room: typeof rooms.$inferSelect | null }
+type RoomBooking = {
+  booking: typeof bookings.$inferSelect
+  room: typeof rooms.$inferSelect
+  event: typeof events.$inferSelect | null
+}
 
 const FEEDS: Feed[] = ["events", "rooms"]
 const CALENDAR_COLUMN = { events: "eventsCalendarId", rooms: "roomsCalendarId" } as const
@@ -20,15 +24,25 @@ const REVOKED_MESSAGE = "Google access was revoked. Reconnect Google Calendar."
 export const googleEventId = (eventId: string) => eventId.replace(/-/g, "")
 const isOurEventId = (id: string) => /^[0-9a-f]{32}$/.test(id)
 
-// Null when the event does not belong in the feed (the rooms feed only holds events with a room).
-function eventBody(feed: Feed, { event, room }: EventWithRoom): GoogleEventBody | null {
-  if (feed === "rooms" && !room) return null
+// The location is the rooms the event has booked.
+const eventBody = (event: typeof events.$inferSelect, roomNames: string[]): GoogleEventBody => ({
+  summary: event.title,
+  description: event.description,
+  ...(roomNames.length > 0 ? { location: roomNames.join(", ") } : {}),
+  start: { dateTime: event.startAt.toISOString() },
+  end: { dateTime: event.endAt.toISOString() },
+})
+
+// The rooms feed holds confirmed room bookings, whether or not an event owns them.
+// Null when the booking does not belong in the feed.
+function bookingBody({ booking, room, event }: RoomBooking): GoogleEventBody | null {
+  if (booking.status !== "confirmed") return null
   return {
-    summary: feed === "rooms" ? `${room!.name}: ${event.title}` : event.title,
-    description: event.description,
-    ...(room ? { location: room.name } : {}),
-    start: { dateTime: event.startAt.toISOString() },
-    end: { dateTime: event.endAt.toISOString() },
+    summary: `${room.name}: ${booking.title}`,
+    description: event?.description ?? booking.notes,
+    location: room.name,
+    start: { dateTime: booking.startAt.toISOString() },
+    end: { dateTime: booking.endAt.toISOString() },
   }
 }
 
@@ -135,23 +149,41 @@ export class GoogleCalendarService {
     void this.syncEvent(orgId, eventId).catch((err) => this.logger.warn(`Google Calendar event sync crashed: ${String(err)}`))
   }
 
+  bookingsChanged(orgId: string, bookingIds: string[]): void {
+    if (bookingIds.length === 0) return
+    void this.syncBookings(orgId, bookingIds).catch((err) => this.logger.warn(`Google Calendar booking sync crashed: ${String(err)}`))
+  }
+
   orgChanged(orgId: string): void {
     void this.reconcile(orgId).catch((err) => this.logger.warn(`Google Calendar sync crashed: ${String(err)}`))
   }
 
-  // Pushes one event (created, edited or deleted) to every enabled feed.
+  // Pushes one event (created, edited or deleted) to the events calendar.
   async syncEvent(orgId: string, eventId: string): Promise<void> {
     const conn = await this.repo.findByOrg(orgId)
-    if (!conn || (!conn.eventsCalendarId && !conn.roomsCalendarId)) return
+    if (!conn?.eventsCalendarId) return
     try {
-      const row = await this.repo.eventWithRoom(orgId, eventId)
+      const event = await this.repo.findEvent(orgId, eventId)
+      const roomNames = event ? await this.repo.roomNamesForEvent(orgId, eventId) : []
       const token = await this.accessToken(conn)
-      for (const feed of FEEDS) {
-        const calendarId = conn[CALENDAR_COLUMN[feed]]
-        if (!calendarId) continue
-        const body = row ? eventBody(feed, row) : null
-        if (body) await this.client.upsertEvent(token, calendarId, googleEventId(eventId), body)
-        else await this.client.deleteEvent(token, calendarId, googleEventId(eventId))
+      if (event) await this.client.upsertEvent(token, conn.eventsCalendarId, googleEventId(eventId), eventBody(event, roomNames))
+      else await this.client.deleteEvent(token, conn.eventsCalendarId, googleEventId(eventId))
+    } catch (err) {
+      await this.recordFailure(orgId, err)
+    }
+  }
+
+  // Pushes bookings (created, changed, cancelled or deleted) to the rooms calendar.
+  async syncBookings(orgId: string, bookingIds: string[]): Promise<void> {
+    const conn = await this.repo.findByOrg(orgId)
+    if (!conn?.roomsCalendarId) return
+    try {
+      const token = await this.accessToken(conn)
+      for (const id of bookingIds) {
+        const row = await this.repo.roomBooking(orgId, id)
+        const body = row ? bookingBody(row) : null
+        if (body) await this.client.upsertEvent(token, conn.roomsCalendarId, googleEventId(id), body)
+        else await this.client.deleteEvent(token, conn.roomsCalendarId, googleEventId(id))
       }
     } catch (err) {
       await this.recordFailure(orgId, err)
@@ -166,7 +198,21 @@ export class GoogleCalendarService {
     try {
       const token = await this.accessToken(conn)
       const cutoff = new Date(Date.now() - SYNC_WINDOW_MS)
-      const rows = await this.repo.eventsWithRoomEndingAfter(orgId, cutoff)
+      const roomBookings = await this.repo.confirmedRoomBookingsEndingAfter(orgId, cutoff)
+      const roomNamesByEvent = new Map<string, string[]>()
+      for (const { booking, room } of roomBookings) {
+        if (booking.eventId) roomNamesByEvent.set(booking.eventId, [...(roomNamesByEvent.get(booking.eventId) ?? []), room.name])
+      }
+      const items: Record<Feed, { id: string; body: GoogleEventBody }[]> = {
+        events: (await this.repo.eventsEndingAfter(orgId, cutoff)).map((e) => ({
+          id: e.id,
+          body: eventBody(e, roomNamesByEvent.get(e.id) ?? []),
+        })),
+        rooms: roomBookings.flatMap((r) => {
+          const body = bookingBody(r)
+          return body ? [{ id: r.booking.id, body }] : []
+        }),
+      }
       for (const feed of FEEDS) {
         let calendarId = conn[CALENDAR_COLUMN[feed]]
         if (!calendarId) continue
@@ -179,11 +225,9 @@ export class GoogleCalendarService {
           calendarId = conn[CALENDAR_COLUMN[feed]]!
           remote = new Set()
         }
-        for (const row of rows) {
-          const body = eventBody(feed, row)
-          if (!body) continue
-          const id = googleEventId(row.event.id)
-          await this.client.upsertEvent(token, calendarId, id, body, !remote.has(id))
+        for (const item of items[feed]) {
+          const id = googleEventId(item.id)
+          await this.client.upsertEvent(token, calendarId, id, item.body, !remote.has(id))
           remote.delete(id)
         }
         // Leftovers are events deleted (or moved out of the feed) in Gembala.

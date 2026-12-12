@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from "@nestjs/common"
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common"
 import type { RoomCreateInput, RoomResponse, RoomUpdateInput } from "@gembala/shared"
+import { BookingsRepository } from "../bookings/bookings.repository"
 import { rooms } from "../db/schema"
 import { GoogleCalendarService } from "../google/google-calendar.service"
 import { RoomsRepository } from "./rooms.repository"
@@ -16,7 +17,11 @@ function toResponse(row: typeof rooms.$inferSelect): RoomResponse {
 
 @Injectable()
 export class RoomsService {
-  constructor(private readonly rooms: RoomsRepository, private readonly googleCalendar: GoogleCalendarService) {}
+  constructor(
+    private readonly rooms: RoomsRepository,
+    private readonly bookings: BookingsRepository,
+    private readonly googleCalendar: GoogleCalendarService,
+  ) {}
 
   async list(orgId: string): Promise<RoomResponse[]> {
     const rows = await this.rooms.listByOrg(orgId)
@@ -57,7 +62,10 @@ export class RoomsService {
 
   async remove(orgId: string, id: string): Promise<void> {
     await this.detail(orgId, id)
+    // Booking history stays tied to the room, so only a room nobody ever booked can go.
+    const stats = await this.bookings.resourceBookingStats(orgId, { type: "room", id }, new Date())
+    if (stats.upcoming > 0) throw new ConflictException("room has upcoming bookings; cancel them or deactivate the room")
+    if (stats.total > 0) throw new ConflictException("room has booking history; deactivate it instead")
     await this.rooms.delete(orgId, id)
-    this.googleCalendar.orgChanged(orgId)
   }
 }

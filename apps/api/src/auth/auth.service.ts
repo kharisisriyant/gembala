@@ -15,7 +15,7 @@ import { AuthRepository, type RequestMetadata, type UserInsert } from "./auth.re
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex")
 const opaqueSecret = () => randomBytes(48).toString("base64url")
 const unauthorized = () => new UnauthorizedException("invalid or expired authentication session")
-const LEADER_BASELINE_PERMISSIONS = ["members:read", "members:create", "members:update", "groups:read", "groups:create", "groups:update", "households:read", "tags:read", "rooms:read", "events:read", "care_requests:read", "care_requests:create", "care_requests:update", "journey:read", "journey:create", "journey:update", "courses:read"]
+const LEADER_BASELINE_PERMISSIONS = ["members:read", "members:create", "members:update", "groups:read", "groups:create", "groups:update", "households:read", "tags:read", "rooms:read", "assets:read", "bookings:read", "events:read", "care_requests:read", "care_requests:create", "care_requests:update", "journey:read", "journey:create", "journey:update", "courses:read"]
 
 export type AuthenticatedSession = { response: AuthResponse; refreshToken: string }
 

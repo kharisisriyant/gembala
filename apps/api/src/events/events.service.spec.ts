@@ -1,13 +1,11 @@
 import { ConflictException, NotFoundException } from "@nestjs/common"
 import { EventsService } from "./events.service"
 import type { EventsRepository } from "./events.repository"
+import type { BookingsService } from "../bookings/bookings.service"
 
 function makeRepo(): jest.Mocked<EventsRepository> {
   return {
-    findRoomInOrg: jest.fn(),
-    findConflict: jest.fn(),
-    listWithRoomByOrg: jest.fn(),
-    findWithRoomInOrg: jest.fn(),
+    listByOrg: jest.fn(),
     findByIdInOrg: jest.fn(),
     insert: jest.fn(),
     update: jest.fn(),
@@ -15,11 +13,18 @@ function makeRepo(): jest.Mocked<EventsRepository> {
   } as unknown as jest.Mocked<EventsRepository>
 }
 
+function makeBookings(): jest.Mocked<BookingsService> {
+  return {
+    resourcesByEvent: jest.fn().mockResolvedValue(new Map()),
+    idsForEvent: jest.fn().mockResolvedValue([]),
+    syncForEvent: jest.fn().mockResolvedValue([]),
+  } as unknown as jest.Mocked<BookingsService>
+}
+
 const orgId = "org-1"
 const eventRow = {
   id: "e1",
   orgId,
-  roomId: "room-1",
   title: "Sunday Service",
   description: "",
   startAt: new Date("2026-01-04T09:00:00Z"),
@@ -27,57 +32,56 @@ const eventRow = {
   isPublic: true,
   createdAt: new Date(),
 }
-const roomRow = { id: "room-1", orgId, name: "Main Hall", capacity: 100, description: "", isActive: true, createdAt: new Date() }
+const hall = { type: "room" as const, id: "room-1", name: "Main Hall" }
 
 describe("EventsService", () => {
   let repo: jest.Mocked<EventsRepository>
+  let bookings: jest.Mocked<BookingsService>
   let service: EventsService
-  let googleCalendar: { eventChanged: jest.Mock }
+  let googleCalendar: { eventChanged: jest.Mock; bookingsChanged: jest.Mock }
+  const tx = { tx: true }
+  const db = { transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)) }
 
   beforeEach(() => {
     repo = makeRepo()
-    googleCalendar = { eventChanged: jest.fn() }
-    service = new EventsService(repo, googleCalendar as any)
+    bookings = makeBookings()
+    googleCalendar = { eventChanged: jest.fn(), bookingsChanged: jest.fn() }
+    db.transaction.mockClear()
+    service = new EventsService(repo, bookings, googleCalendar as any, db as any)
   })
 
   describe("create", () => {
-    it("404s when the room doesn't exist in this org", async () => {
-      repo.findRoomInOrg.mockResolvedValue(undefined as any)
+    it("inserts the event and syncs its bookings in one transaction", async () => {
+      repo.insert.mockResolvedValue(eventRow as any)
+      bookings.syncForEvent.mockResolvedValue(["b1"])
+      bookings.resourcesByEvent.mockResolvedValue(new Map([["e1", [hall]]]))
+      const resources = [{ type: "room" as const, id: "room-1" }]
 
-      await expect(
-        service.create(orgId, { roomId: "missing", title: "x", startAt: new Date(), endAt: new Date() } as any),
-      ).rejects.toThrow(NotFoundException)
-      expect(repo.insert).not.toHaveBeenCalled()
-    })
-
-    it("rejects overlapping bookings in the same room", async () => {
-      repo.findRoomInOrg.mockResolvedValue(roomRow as any)
-      repo.findConflict.mockResolvedValue({ id: "e0", title: "Existing Meeting" } as any)
-
-      await expect(
-        service.create(orgId, {
-          roomId: "room-1",
-          title: "New Meeting",
-          startAt: eventRow.startAt,
-          endAt: eventRow.endAt,
-        } as any),
-      ).rejects.toThrow(ConflictException)
-      expect(repo.insert).not.toHaveBeenCalled()
-    })
-
-    it("creates without room checks when no room is given", async () => {
-      repo.insert.mockResolvedValue({ ...eventRow, roomId: null } as any)
-
-      await service.create(orgId, {
-        title: "Prayer Meeting",
+      const result = await service.create(orgId, {
+        title: "Sunday Service",
         description: "",
         startAt: eventRow.startAt,
         endAt: eventRow.endAt,
-        isPublic: false,
-      } as any)
+        isPublic: true,
+        resources,
+      })
 
-      expect(repo.findRoomInOrg).not.toHaveBeenCalled()
-      expect(repo.insert).toHaveBeenCalledWith(expect.objectContaining({ roomId: null }))
+      expect(db.transaction).toHaveBeenCalledTimes(1)
+      expect(repo.insert).toHaveBeenCalledWith(expect.not.objectContaining({ roomId: expect.anything() }), tx)
+      expect(bookings.syncForEvent).toHaveBeenCalledWith(orgId, eventRow, resources, tx)
+      expect(googleCalendar.bookingsChanged).toHaveBeenCalledWith(orgId, ["b1"])
+      expect(result.resources).toEqual([hall])
+    })
+
+    it("does not touch Google when the booking sync fails", async () => {
+      repo.insert.mockResolvedValue(eventRow as any)
+      bookings.syncForEvent.mockRejectedValue(new ConflictException("room already booked"))
+
+      await expect(
+        service.create(orgId, { title: "x", description: "", startAt: eventRow.startAt, endAt: eventRow.endAt, isPublic: false, resources: [hall] }),
+      ).rejects.toThrow(ConflictException)
+      expect(googleCalendar.eventChanged).not.toHaveBeenCalled()
+      expect(googleCalendar.bookingsChanged).not.toHaveBeenCalled()
     })
   })
 
@@ -97,23 +101,17 @@ describe("EventsService", () => {
           endAt: new Date("2026-01-04T11:00:00Z"),
         } as any),
       ).rejects.toThrow(ConflictException)
+      expect(db.transaction).not.toHaveBeenCalled()
     })
 
-    it("re-checks room conflicts, excluding this event's own id", async () => {
+    it("moves bookings with the event and leaves resources alone when none are given", async () => {
       repo.findByIdInOrg.mockResolvedValue(eventRow as any)
-      repo.findRoomInOrg.mockResolvedValue(roomRow as any)
-      repo.findConflict.mockResolvedValue(undefined as any)
-      repo.update.mockResolvedValue(eventRow as any)
+      const moved = { ...eventRow, startAt: new Date("2026-01-04T11:00:00Z"), endAt: new Date("2026-01-04T12:00:00Z") }
+      repo.update.mockResolvedValue(moved as any)
 
-      await service.update(orgId, eventRow.id, { title: "Renamed" } as any)
+      await service.update(orgId, eventRow.id, { startAt: moved.startAt, endAt: moved.endAt })
 
-      expect(repo.findConflict).toHaveBeenCalledWith(
-        orgId,
-        "room-1",
-        eventRow.startAt,
-        eventRow.endAt,
-        eventRow.id,
-      )
+      expect(bookings.syncForEvent).toHaveBeenCalledWith(orgId, moved, undefined, tx)
     })
   })
 
@@ -125,27 +123,31 @@ describe("EventsService", () => {
       expect(repo.delete).not.toHaveBeenCalled()
     })
 
-    it("deletes once existence is confirmed", async () => {
+    it("deletes the event and refreshes Google for the bookings that went with it", async () => {
       repo.findByIdInOrg.mockResolvedValue(eventRow as any)
+      bookings.idsForEvent.mockResolvedValue(["b1", "b2"])
 
       await service.remove(orgId, eventRow.id)
 
       expect(repo.delete).toHaveBeenCalledWith(orgId, eventRow.id)
       expect(googleCalendar.eventChanged).toHaveBeenCalledWith(orgId, eventRow.id)
+      expect(googleCalendar.bookingsChanged).toHaveBeenCalledWith(orgId, ["b1", "b2"])
     })
   })
 
   describe("list", () => {
-    it("sorts by start time", async () => {
-      repo.listWithRoomByOrg.mockResolvedValue([
-        { event: { ...eventRow, id: "e2", startAt: new Date("2026-01-05T09:00:00Z"), endAt: new Date("2026-01-05T10:00:00Z") }, room: null },
-        { event: eventRow, room: roomRow },
+    it("sorts by start time and attaches resources", async () => {
+      repo.listByOrg.mockResolvedValue([
+        { ...eventRow, id: "e2", startAt: new Date("2026-01-05T09:00:00Z"), endAt: new Date("2026-01-05T10:00:00Z") },
+        eventRow,
       ] as any)
+      bookings.resourcesByEvent.mockResolvedValue(new Map([["e1", [hall]]]))
 
       const result = await service.list(orgId)
 
       expect(result.map((e) => e.id)).toEqual(["e1", "e2"])
-      expect(result[0].room).toEqual({ id: "room-1", name: "Main Hall" })
+      expect(result[0].resources).toEqual([hall])
+      expect(result[1].resources).toEqual([])
     })
   })
 })

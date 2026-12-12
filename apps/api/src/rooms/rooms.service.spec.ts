@@ -1,4 +1,4 @@
-import { NotFoundException } from "@nestjs/common"
+import { ConflictException, NotFoundException } from "@nestjs/common"
 import { RoomsService } from "./rooms.service"
 import type { RoomsRepository } from "./rooms.repository"
 
@@ -26,10 +26,12 @@ const row = {
 describe("RoomsService", () => {
   let repo: jest.Mocked<RoomsRepository>
   let service: RoomsService
+  let bookings: { resourceBookingStats: jest.Mock }
 
   beforeEach(() => {
     repo = makeRepo()
-    service = new RoomsService(repo, { orgChanged: jest.fn() } as any)
+    bookings = { resourceBookingStats: jest.fn().mockResolvedValue({ total: 0, upcoming: 0 }) } as any
+    service = new RoomsService(repo, bookings as any, { orgChanged: jest.fn() } as any)
   })
 
   describe("list", () => {
@@ -119,6 +121,22 @@ describe("RoomsService", () => {
       await service.remove(orgId, row.id)
 
       expect(repo.delete).toHaveBeenCalledWith(orgId, row.id)
+    })
+
+    it("refuses while confirmed bookings are still ahead", async () => {
+      repo.findByIdInOrg.mockResolvedValue(row)
+      bookings.resourceBookingStats.mockResolvedValue({ total: 3, upcoming: 1 })
+
+      await expect(service.remove(orgId, row.id)).rejects.toThrow(/upcoming/)
+      expect(repo.delete).not.toHaveBeenCalled()
+    })
+
+    it("refuses a room with only past bookings and points to deactivating", async () => {
+      repo.findByIdInOrg.mockResolvedValue(row)
+      bookings.resourceBookingStats.mockResolvedValue({ total: 2, upcoming: 0 })
+
+      await expect(service.remove(orgId, row.id)).rejects.toThrow(ConflictException)
+      expect(repo.delete).not.toHaveBeenCalled()
     })
   })
 })

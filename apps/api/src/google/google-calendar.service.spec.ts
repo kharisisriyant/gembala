@@ -7,15 +7,27 @@ const orgId = "org-1"
 const eventId = "0b1f6a52-3c4d-4e5f-8a9b-0c1d2e3f4a5b"
 const gid = googleEventId(eventId)
 const room = { id: "room-1", name: "Main Hall" }
+const bookingId = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+const bid = googleEventId(bookingId)
 const event = {
   id: eventId,
   orgId,
-  roomId: "room-1",
   title: "Sunday Service",
   description: "All welcome",
   startAt: new Date("2026-12-06T02:00:00Z"),
   endAt: new Date("2026-12-06T04:00:00Z"),
   isPublic: false,
+}
+const booking = {
+  id: bookingId,
+  orgId,
+  roomId: "room-1",
+  eventId,
+  title: "Sunday Service",
+  notes: "",
+  status: "confirmed",
+  startAt: event.startAt,
+  endAt: event.endAt,
 }
 const connection = (patch: object = {}) => ({
   orgId,
@@ -43,8 +55,11 @@ describe("GoogleCalendarService", () => {
       update: jest.fn(async (_org, patch) => connection(patch)),
       delete: jest.fn(),
       orgName: jest.fn().mockResolvedValue("Grace Church"),
-      eventWithRoom: jest.fn().mockResolvedValue({ event, room }),
-      eventsWithRoomEndingAfter: jest.fn().mockResolvedValue([{ event, room }]),
+      findEvent: jest.fn().mockResolvedValue(event),
+      eventsEndingAfter: jest.fn().mockResolvedValue([event]),
+      roomNamesForEvent: jest.fn().mockResolvedValue(["Main Hall"]),
+      roomBooking: jest.fn().mockResolvedValue({ booking, room, event }),
+      confirmedRoomBookingsEndingAfter: jest.fn().mockResolvedValue([{ booking, room, event }]),
     }
     oauth = {
       configured: true,
@@ -67,31 +82,29 @@ describe("GoogleCalendarService", () => {
   })
 
   describe("syncEvent", () => {
-    it("writes the event to both calendars, private events included", async () => {
-      await service.syncEvent(orgId, eventId)
-      expect(client.upsertEvent).toHaveBeenCalledWith("at", "cal-events", gid, expect.objectContaining({ summary: "Sunday Service", location: "Main Hall" }))
-      expect(client.upsertEvent).toHaveBeenCalledWith("at", "cal-rooms", gid, expect.objectContaining({ summary: "Main Hall: Sunday Service" }))
-    })
-
-    it("removes an event without a room from the rooms calendar only", async () => {
-      repo.eventWithRoom.mockResolvedValue({ event: { ...event, roomId: null }, room: null })
+    it("writes the event to the events calendar with its rooms as the location", async () => {
       await service.syncEvent(orgId, eventId)
       expect(client.upsertEvent).toHaveBeenCalledTimes(1)
-      expect(client.deleteEvent).toHaveBeenCalledWith("at", "cal-rooms", gid)
+      expect(client.upsertEvent).toHaveBeenCalledWith("at", "cal-events", gid, expect.objectContaining({ summary: "Sunday Service", location: "Main Hall" }))
     })
 
-    it("deletes a removed event from every calendar", async () => {
-      repo.eventWithRoom.mockResolvedValue(undefined)
+    it("leaves the location off an event with no room", async () => {
+      repo.roomNamesForEvent.mockResolvedValue([])
       await service.syncEvent(orgId, eventId)
-      expect(client.deleteEvent).toHaveBeenCalledTimes(2)
+      expect(client.upsertEvent.mock.calls[0][3]).not.toHaveProperty("location")
+    })
+
+    it("deletes a removed event", async () => {
+      repo.findEvent.mockResolvedValue(undefined)
+      await service.syncEvent(orgId, eventId)
+      expect(client.deleteEvent).toHaveBeenCalledWith("at", "cal-events", gid)
       expect(client.upsertEvent).not.toHaveBeenCalled()
     })
 
-    it("only touches feeds that are switched on", async () => {
-      repo.findByOrg.mockResolvedValue(connection({ roomsCalendarId: null }))
+    it("does nothing when the events feed is switched off", async () => {
+      repo.findByOrg.mockResolvedValue(connection({ eventsCalendarId: null }))
       await service.syncEvent(orgId, eventId)
-      expect(client.upsertEvent).toHaveBeenCalledTimes(1)
-      expect(client.upsertEvent).toHaveBeenCalledWith("at", "cal-events", gid, expect.anything())
+      expect(client.upsertEvent).not.toHaveBeenCalled()
     })
 
     it("does nothing, and asks Google for nothing, when the org is not connected", async () => {
@@ -104,6 +117,32 @@ describe("GoogleCalendarService", () => {
       oauth.refreshAccessToken.mockRejectedValue(new GoogleAuthRevokedError("revoked"))
       await expect(service.syncEvent(orgId, eventId)).resolves.toBeUndefined()
       expect(repo.update).toHaveBeenCalledWith(orgId, { lastError: expect.stringContaining("revoked") })
+    })
+  })
+
+  describe("syncBookings", () => {
+    it("writes a confirmed room booking to the rooms calendar under its own id", async () => {
+      await service.syncBookings(orgId, [bookingId])
+      expect(client.upsertEvent).toHaveBeenCalledWith("at", "cal-rooms", bid, expect.objectContaining({ summary: "Main Hall: Sunday Service", location: "Main Hall" }))
+    })
+
+    it("removes a cancelled booking", async () => {
+      repo.roomBooking.mockResolvedValue({ booking: { ...booking, status: "cancelled" }, room, event })
+      await service.syncBookings(orgId, [bookingId])
+      expect(client.deleteEvent).toHaveBeenCalledWith("at", "cal-rooms", bid)
+      expect(client.upsertEvent).not.toHaveBeenCalled()
+    })
+
+    it("removes a deleted booking, and an asset booking that never had a room", async () => {
+      repo.roomBooking.mockResolvedValue(undefined)
+      await service.syncBookings(orgId, [bookingId])
+      expect(client.deleteEvent).toHaveBeenCalledWith("at", "cal-rooms", bid)
+    })
+
+    it("does nothing when the rooms feed is switched off", async () => {
+      repo.findByOrg.mockResolvedValue(connection({ roomsCalendarId: null }))
+      await service.syncBookings(orgId, [bookingId])
+      expect(client.upsertEvent).not.toHaveBeenCalled()
     })
   })
 

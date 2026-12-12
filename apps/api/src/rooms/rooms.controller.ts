@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common"
 import { createZodDto } from "nestjs-zod"
 import { roomCreateSchema, roomUpdateSchema, type RoomResponse } from "@gembala/shared"
-import { ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger"
+import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger"
 import { RoomResponseDto } from "../swagger/response-dtos"
 import { CurrentAuth, RequirePermission } from "../authz/decorators"
 import type { AuthContext } from "../authz/auth-context"
@@ -59,6 +59,7 @@ export class RoomsController {
   @ApiOperation({ summary: "Delete a room" })
   @ApiNoContentResponse({ description: "Deleted" })
   @ApiNotFoundResponse({ description: "Room not found" })
+  @ApiConflictResponse({ description: "Room has bookings; deactivate it instead" })
   @RequirePermission("rooms", "delete")
   @HttpCode(204)
   @Delete(":id")

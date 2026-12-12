@@ -45,7 +45,7 @@ async function main() {
     const LEADER_BASELINE_PERMISSIONS = [
       "members:read", "members:create", "members:update",
       "groups:read", "groups:create", "groups:update",
-      "households:read", "tags:read", "rooms:read", "events:read",
+      "households:read", "tags:read", "rooms:read", "assets:read", "bookings:read", "events:read",
       "care_requests:read", "care_requests:create", "care_requests:update",
       "journey:read", "journey:create", "journey:update", "courses:read",
     ]
