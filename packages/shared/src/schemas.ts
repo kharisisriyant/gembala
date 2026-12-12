@@ -383,6 +383,32 @@ export type RoomResponse = {
 }
 
 // ---------------------------------------------------------------------------
+// Assets
+// ---------------------------------------------------------------------------
+
+export const assetCategorySchema = z.enum(["vehicle", "equipment", "other"])
+export type AssetCategory = z.infer<typeof assetCategorySchema>
+
+export const assetCreateSchema = z.object({
+  name: z.string().min(1).max(100),
+  category: assetCategorySchema.default("other"),
+  description: z.string().max(500).or(z.literal("")),
+  isActive: z.boolean().default(true),
+})
+export type AssetCreateInput = z.infer<typeof assetCreateSchema>
+
+export const assetUpdateSchema = assetCreateSchema.partial()
+export type AssetUpdateInput = z.infer<typeof assetUpdateSchema>
+
+export type AssetResponse = {
+  id: string
+  name: string
+  category: AssetCategory
+  description: string
+  isActive: boolean
+}
+
+// ---------------------------------------------------------------------------
 // Events
 // ---------------------------------------------------------------------------
 

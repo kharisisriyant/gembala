@@ -53,6 +53,7 @@ import {
   roleResponseSchema,
   roleTemplateResponseSchema,
   roomResponseSchema,
+  assetResponseSchema,
   bookingResponseSchema,
   scheduleEventDetailResponseSchema,
   serviceInstanceResponseSchema,
@@ -81,6 +82,7 @@ export class GroupDetailResponseDto extends createZodDto(groupDetailResponseSche
 export class SessionResponseDto extends createZodDto(sessionResponseSchema) {}
 export class AttendanceHeatmapResponseDto extends createZodDto(attendanceHeatmapResponseSchema) {}
 export class RoomResponseDto extends createZodDto(roomResponseSchema) {}
+export class AssetResponseDto extends createZodDto(assetResponseSchema) {}
 export class BookingResponseDto extends createZodDto(bookingResponseSchema) {}
 export class EventResponseDto extends createZodDto(eventResponseSchema) {}
 export class InstanceTypeResponseDto extends createZodDto(instanceTypeResponseSchema) {}

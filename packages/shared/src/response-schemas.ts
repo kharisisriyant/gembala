@@ -75,6 +75,7 @@ import {
   type RoleResponse,
   type RoleTemplateResponse,
   type RoomResponse,
+  type AssetResponse,
   type BookingResponse,
   type ScheduleEventDetailResponse,
   type ScheduleEventResponse,
@@ -252,6 +253,14 @@ export const roomResponseSchema = z.object({
   description: z.string(),
   isActive: z.boolean(),
 }) satisfies z.ZodType<RoomResponse>
+
+export const assetResponseSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  category: z.enum(["vehicle", "equipment", "other"]),
+  description: z.string(),
+  isActive: z.boolean(),
+}) satisfies z.ZodType<AssetResponse>
 
 const eventResourceSchema = z.object({
   type: z.enum(["room", "asset"]),
