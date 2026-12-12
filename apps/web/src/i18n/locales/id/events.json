@@ -7,7 +7,7 @@
     "event": "Acara",
     "starts": "Mulai",
     "ends": "Selesai",
-    "room": "Ruangan",
+    "room": "Ruangan & aset",
     "visibility": "Visibilitas"
   },
   "visibility": {
@@ -30,29 +30,32 @@
   "addDialog": {
     "trigger": "Acara baru",
     "title": "Acara baru",
-    "description": "Jadwalkan acara dan pesan ruangan bila perlu.",
+    "description": "Jadwalkan acara dan pesan ruangan atau aset jika perlu.",
     "titleLabel": "Judul",
     "titlePlaceholder": "cth. Ibadah Minggu",
     "startsLabel": "Mulai",
     "endsLabel": "Selesai",
-    "roomLabel": "Ruangan",
-    "noRoom": "Tanpa ruangan",
     "descriptionLabel": "Deskripsi",
     "publicLabel": "Publik — aman ditampilkan di situs publik nanti",
     "creating": "Membuat…",
-    "create": "Buat acara"
+    "create": "Buat acara",
+    "resourcesLabel": "Ruangan dan aset"
   },
   "editDialog": {
     "title": "Ubah acara",
-    "description": "Perbarui detail atau ruangan acara ini.",
+    "description": "Perbarui detail atau pemesanan acara ini.",
     "titleLabel": "Judul",
     "startsLabel": "Mulai",
     "endsLabel": "Selesai",
-    "roomLabel": "Ruangan",
-    "noRoom": "Tanpa ruangan",
     "descriptionLabel": "Deskripsi",
     "publicLabel": "Publik — aman ditampilkan di situs publik nanti",
     "saving": "Menyimpan…",
-    "save": "Simpan perubahan"
+    "save": "Simpan perubahan",
+    "resourcesLabel": "Ruangan dan aset"
+  },
+  "resources": {
+    "empty": "Belum ada ruangan atau aset aktif.",
+    "room": "Ruangan",
+    "asset": "Aset"
   }
 }

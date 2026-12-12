@@ -8,20 +8,21 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { PageHeader } from "@/components/page-header"
 import { Agenda } from "@/components/calendar/agenda"
 import { MonthGrid } from "@/components/calendar/month-grid"
-import { RoomGrid } from "@/components/calendar/room-grid"
+import { ResourceGrid, type UsageRow } from "@/components/calendar/resource-grid"
 import { TimeGrid } from "@/components/calendar/time-grid"
 import { useAuth } from "@/lib/auth"
 import { addDays, startOfDay, startOfWeek, useCalendarFormat } from "@/lib/calendar"
-import { useEvents, useRooms } from "@/lib/queries"
+import { useAssets, useBookings, useEvents, useRooms } from "@/lib/queries"
 
-type View = "month" | "week" | "day" | "agenda" | "rooms"
+type View = "month" | "week" | "day" | "agenda" | "resources"
+type UsageFilter = "all" | "room" | "asset"
 
 const VIEW_ICONS = {
   month: CalendarDays,
   week: CalendarRange,
   day: Calendar,
   agenda: List,
-  rooms: DoorOpen,
+  resources: DoorOpen,
 } satisfies Record<View, React.ComponentType<{ className?: string }>>
 
 const monthDays = (cursor: Date, padToWeeks: boolean) => {
@@ -41,6 +42,9 @@ export function CalendarPage() {
   const fmt = useCalendarFormat()
   const { data: events = [] } = useEvents()
   const { data: rooms = [] } = useRooms()
+  const { data: assets = [] } = useAssets()
+  const { data: bookings = [] } = useBookings()
+  const [usageFilter, setUsageFilter] = useState<UsageFilter>("all")
   const [view, setView] = useState<View>("month")
   const [cursor, setCursor] = useState(() => startOfDay(new Date()))
   const today = startOfDay(new Date())
@@ -73,7 +77,12 @@ export function CalendarPage() {
     if (y && m) setCursor(new Date(y, m - 1, d || 1))
   }
 
-  const viewKeys: View[] = ["month", "week", "day", "agenda", ...(hasPermission("rooms", "read") ? (["rooms"] as const) : [])]
+  const usageRows: UsageRow[] = [
+    ...rooms.filter((r) => r.isActive).map((r) => ({ type: "room" as const, id: r.id, name: r.name })),
+    ...assets.filter((a) => a.isActive).map((a) => ({ type: "asset" as const, id: a.id, name: a.name })),
+  ].filter((r) => usageFilter === "all" || r.type === usageFilter)
+
+  const viewKeys: View[] = ["month", "week", "day", "agenda", ...(hasPermission("bookings", "read") ? (["resources"] as const) : [])]
 
   return (
     <div>
@@ -130,13 +139,23 @@ export function CalendarPage() {
         </Tabs>
       </div>
 
+      {view === "resources" && (
+        <Tabs value={usageFilter} onValueChange={(v) => setUsageFilter(v as UsageFilter)} className="mb-4">
+          <TabsList>
+            <TabsTrigger value="all">{t("resources.all")}</TabsTrigger>
+            <TabsTrigger value="room">{t("resources.rooms")}</TabsTrigger>
+            <TabsTrigger value="asset">{t("resources.assets")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+
       <Card className="py-0">
         <CardContent className="overflow-x-auto p-0">
           {view === "month" && <MonthGrid days={days} month={cursor.getMonth()} today={today} events={events} />}
           {(view === "week" || view === "day") && <TimeGrid days={days} today={today} events={events} />}
           {view === "agenda" && <Agenda days={days} events={events} />}
-          {view === "rooms" && (
-            <RoomGrid days={days} today={today} rooms={rooms.filter((r) => r.isActive)} events={events} />
+          {view === "resources" && (
+            <ResourceGrid days={days} today={today} rows={usageRows} bookings={bookings} events={events} />
           )}
         </CardContent>
       </Card>

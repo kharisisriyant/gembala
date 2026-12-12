@@ -14,15 +14,18 @@
     "week": "Minggu",
     "day": "Hari",
     "agenda": "Agenda",
-    "rooms": "Penggunaan ruangan"
+    "resources": "Penggunaan sumber daya"
   },
   "more": "+{{count}} lagi",
-  "rooms": {
-    "room": "Ruangan",
-    "empty": "Belum ada ruangan aktif."
-  },
   "agenda": {
     "empty": "Tidak ada acara bulan ini.",
     "public": "Publik"
+  },
+  "resources": {
+    "resource": "Sumber daya",
+    "empty": "Belum ada ruangan atau aset aktif.",
+    "all": "Semua",
+    "rooms": "Ruangan",
+    "assets": "Aset"
   }
 }

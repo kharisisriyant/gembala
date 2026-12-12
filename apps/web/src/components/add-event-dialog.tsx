@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { BookingResourceRef } from "@gembala/shared"
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 import { Plus } from "lucide-react"
@@ -12,30 +13,24 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
-import { useCreateEvent, useRooms } from "@/lib/queries"
+import { ResourcePicker } from "@/components/resource-picker"
+import { useAuth } from "@/lib/auth"
+import { useCreateEvent } from "@/lib/queries"
 
-const NO_ROOM = "none"
 
 export function AddEventDialog() {
   const { t } = useTranslation("events")
-  const { data: rooms = [] } = useRooms()
+  const canBook = useAuth().hasPermission("bookings", "create")
   const createEvent = useCreateEvent()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
-  const [roomId, setRoomId] = useState(NO_ROOM)
+  const [resources, setResources] = useState<BookingResourceRef[]>([])
   const [startAt, setStartAt] = useState("")
   const [endAt, setEndAt] = useState("")
   const [isPublic, setIsPublic] = useState(false)
@@ -43,7 +38,7 @@ export function AddEventDialog() {
   const reset = () => {
     setTitle("")
     setDescription("")
-    setRoomId(NO_ROOM)
+    setResources([])
     setStartAt("")
     setEndAt("")
     setIsPublic(false)
@@ -54,7 +49,7 @@ export function AddEventDialog() {
       await createEvent.mutateAsync({
         title,
         description,
-        resources: roomId === NO_ROOM ? [] : [{ type: "room", id: roomId }],
+        resources,
         startAt: new Date(startAt),
         endAt: new Date(endAt),
         isPublic,
@@ -109,22 +104,12 @@ export function AddEventDialog() {
               />
             </div>
           </div>
-          <div className="grid gap-2">
-            <Label>{t("addDialog.roomLabel")}</Label>
-            <Select value={roomId} onValueChange={setRoomId}>
-              <SelectTrigger>
-                <SelectValue placeholder={t("addDialog.noRoom")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_ROOM}>{t("addDialog.noRoom")}</SelectItem>
-                {rooms.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {canBook && (
+            <div className="grid gap-2">
+              <Label>{t("addDialog.resourcesLabel")}</Label>
+              <ResourcePicker value={resources} onChange={setResources} />
+            </div>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="event-description">{t("addDialog.descriptionLabel")}</Label>
             <Textarea

@@ -14,15 +14,18 @@
     "week": "Week",
     "day": "Day",
     "agenda": "Agenda",
-    "rooms": "Room usage"
+    "resources": "Resource usage"
   },
   "more": "+{{count}} more",
-  "rooms": {
-    "room": "Room",
-    "empty": "No active rooms yet."
-  },
   "agenda": {
     "empty": "No events this month.",
     "public": "Public"
+  },
+  "resources": {
+    "resource": "Resource",
+    "empty": "No active rooms or assets yet.",
+    "all": "All",
+    "rooms": "Rooms",
+    "assets": "Assets"
   }
 }

@@ -1,8 +1,7 @@
 import { useState } from "react"
-import { eventRoomId, withRoom } from "@/lib/event-resources"
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
-import type { EventResponse } from "@gembala/shared"
+import type { BookingResourceRef, EventResponse } from "@gembala/shared"
 import {
   Dialog,
   DialogContent,
@@ -13,22 +12,18 @@ import {
   DialogTrigger,
   DialogClose,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
-import { useRooms, useUpdateEvent } from "@/lib/queries"
+import { ResourcePicker } from "@/components/resource-picker"
+import { useAuth } from "@/lib/auth"
+import { useUpdateEvent } from "@/lib/queries"
 import { toLocalInputValue } from "@/lib/helpers"
 
-const NO_ROOM = "none"
+
+const refsOf = (event: EventResponse): BookingResourceRef[] => event.resources.map(({ type, id }) => ({ type, id }))
 
 export function EditEventDialog({
   event,
@@ -38,12 +33,12 @@ export function EditEventDialog({
   trigger: React.ReactNode
 }) {
   const { t } = useTranslation("events")
-  const { data: rooms = [] } = useRooms()
+  const canBook = useAuth().hasPermission("bookings", "create")
   const updateEvent = useUpdateEvent()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(event.title)
   const [description, setDescription] = useState(event.description)
-  const [roomId, setRoomId] = useState(eventRoomId(event) ?? NO_ROOM)
+  const [resources, setResources] = useState<BookingResourceRef[]>(refsOf(event))
   const [startAt, setStartAt] = useState(toLocalInputValue(event.startAt))
   const [endAt, setEndAt] = useState(toLocalInputValue(event.endAt))
   const [isPublic, setIsPublic] = useState(event.isPublic)
@@ -52,7 +47,7 @@ export function EditEventDialog({
     if (v) {
       setTitle(event.title)
       setDescription(event.description)
-      setRoomId(eventRoomId(event) ?? NO_ROOM)
+      setResources(refsOf(event))
       setStartAt(toLocalInputValue(event.startAt))
       setEndAt(toLocalInputValue(event.endAt))
       setIsPublic(event.isPublic)
@@ -66,7 +61,8 @@ export function EditEventDialog({
         id: event.id,
         title,
         description,
-        resources: withRoom(event, roomId === NO_ROOM ? null : roomId),
+        // Without booking rights the list is left alone rather than rewritten.
+        ...(canBook ? { resources } : {}),
         startAt: new Date(startAt),
         endAt: new Date(endAt),
         isPublic,
@@ -111,22 +107,12 @@ export function EditEventDialog({
               />
             </div>
           </div>
-          <div className="grid gap-2">
-            <Label>{t("editDialog.roomLabel")}</Label>
-            <Select value={roomId} onValueChange={setRoomId}>
-              <SelectTrigger>
-                <SelectValue placeholder={t("editDialog.noRoom")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_ROOM}>{t("editDialog.noRoom")}</SelectItem>
-                {rooms.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          {canBook && (
+            <div className="grid gap-2">
+              <Label>{t("editDialog.resourcesLabel")}</Label>
+              <ResourcePicker value={resources} onChange={setResources} />
+            </div>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="edit-event-description">{t("editDialog.descriptionLabel")}</Label>
             <Textarea

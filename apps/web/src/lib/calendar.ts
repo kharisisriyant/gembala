@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next"
-import type { EventResponse } from "@gembala/shared"
 
 export const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
@@ -8,7 +7,7 @@ export const startOfWeek = (d: Date) => addDays(startOfDay(d), -((d.getDay() + 6
 export const sameDay = (a: Date, b: Date) => a.getTime() === b.getTime()
 
 // An event belongs to a day when its [start, end) range overlaps the day.
-export function eventsOn(events: EventResponse[], day: Date) {
+export function eventsOn<T extends { startAt: string; endAt: string }>(events: T[], day: Date): T[] {
   const from = day.getTime()
   const to = addDays(day, 1).getTime()
   return events
