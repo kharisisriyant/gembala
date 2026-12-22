@@ -67,7 +67,7 @@ export function NotificationsPage() {
       {hasNextPage && (
         <div className="mt-4 flex justify-center">
           <Button variant="outline" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-            {t("loadMore")}
+            {t("common:actions.loadMore")}
           </Button>
         </div>
       )}

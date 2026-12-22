@@ -9,6 +9,8 @@ function makeRepo(): jest.Mocked<MembersRepository> {
   return {
     listByOrg: jest.fn(),
     tagsByOrg: jest.fn(),
+    findById: jest.fn(),
+    tagNamesByMemberId: jest.fn(),
     groupsByMemberId: jest.fn(),
     insert: jest.fn(),
     insertTags: jest.fn(),
@@ -97,16 +99,16 @@ describe("MembersService", () => {
 
   describe("detail", () => {
     it("404s for unknown member", async () => {
-      repo.listByOrg.mockResolvedValue([])
-      repo.tagsByOrg.mockResolvedValue([])
+      repo.findById.mockResolvedValue(undefined as any)
+      repo.tagNamesByMemberId.mockResolvedValue([])
       scope.expandedScope.mockResolvedValue({} as any)
 
       await expect(service.detail(auth, "missing")).rejects.toThrow(NotFoundException)
     })
 
     it("404s for a member outside scope (doesn't leak existence)", async () => {
-      repo.listByOrg.mockResolvedValue([memberRow])
-      repo.tagsByOrg.mockResolvedValue([])
+      repo.findById.mockResolvedValue(memberRow)
+      repo.tagNamesByMemberId.mockResolvedValue([])
       scope.expandedScope.mockResolvedValue({} as any)
       scope.memberVisible.mockReturnValue(false)
 
@@ -114,8 +116,8 @@ describe("MembersService", () => {
     })
 
     it("attaches groups for a visible member", async () => {
-      repo.listByOrg.mockResolvedValue([memberRow])
-      repo.tagsByOrg.mockResolvedValue([])
+      repo.findById.mockResolvedValue(memberRow)
+      repo.tagNamesByMemberId.mockResolvedValue([])
       scope.expandedScope.mockResolvedValue({} as any)
       scope.memberVisible.mockReturnValue(true)
       repo.groupsByMemberId.mockResolvedValue([{ id: "g1", name: "Youth" }] as any)
@@ -123,6 +125,8 @@ describe("MembersService", () => {
       const result = await service.detail(auth, "m1")
 
       expect(result.groups).toEqual([{ id: "g1", name: "Youth" }])
+      expect(repo.findById).toHaveBeenCalledWith("org-1", "m1")
+      expect(repo.listByOrg).not.toHaveBeenCalled()
     })
   })
 
@@ -171,8 +175,8 @@ describe("MembersService", () => {
 
   describe("update", () => {
     it("only replaces tags when input.tags is provided", async () => {
-      repo.listByOrg.mockResolvedValue([memberRow])
-      repo.tagsByOrg.mockResolvedValue([])
+      repo.findById.mockResolvedValue(memberRow)
+      repo.tagNamesByMemberId.mockResolvedValue([])
       scope.expandedScope.mockResolvedValue({} as any)
       scope.memberVisible.mockReturnValue(true)
 

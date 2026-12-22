@@ -59,7 +59,8 @@
     "deleting": "Deleting…",
     "add": "Add",
     "close": "Close",
-    "notSpecified": "Not specified"
+    "notSpecified": "Not specified",
+    "loadMore": "Load more"
   },
   "loading": "Loading…",
   "errors": {

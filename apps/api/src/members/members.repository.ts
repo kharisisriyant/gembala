@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 import { InjectDb, type Db, type Tx } from "../db/drizzle.module"
 import { groupMembers, groups, members, memberTags, tags } from "../db/schema"
 
+export type MemberRow = typeof members.$inferSelect
 export type MemberInsert = typeof members.$inferInsert
 export type MemberPatch = Partial<typeof members.$inferInsert>
 
@@ -21,6 +22,20 @@ export class MembersRepository {
       .innerJoin(tags, eq(tags.id, memberTags.tagId))
       .innerJoin(members, eq(members.id, memberTags.memberId))
       .where(eq(members.orgId, orgId))
+  }
+
+  async findById(orgId: string, id: string, tx: Db | Tx = this.db) {
+    const [row] = await tx.select().from(members).where(and(eq(members.id, id), eq(members.orgId, orgId)))
+    return row
+  }
+
+  async tagNamesByMemberId(memberId: string, tx: Db | Tx = this.db): Promise<string[]> {
+    const rows = await tx
+      .select({ name: tags.name })
+      .from(memberTags)
+      .innerJoin(tags, eq(tags.id, memberTags.tagId))
+      .where(eq(memberTags.memberId, memberId))
+    return rows.map((r) => r.name)
   }
 
   async groupsByMemberId(memberId: string, tx: Db | Tx = this.db) {

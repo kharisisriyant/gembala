@@ -45,6 +45,8 @@ const statusVariant: Record<
   moved: "muted",
 }
 
+const PAGE_SIZE = 50
+
 export function MembersPage() {
   const { t } = useTranslation("members")
   const { me, hasPermission } = useAuth()
@@ -54,6 +56,7 @@ export function MembersPage() {
   const { data: groups = [] } = useGroups()
   const [query, setQuery] = useState("")
   const [activeTag, setActiveTag] = useState<string | null>(null)
+  const [shown, setShown] = useState(PAGE_SIZE)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { data: selected } = useMember(selectedId)
 
@@ -158,7 +161,7 @@ export function MembersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((m) => (
+            {filtered.slice(0, shown).map((m) => (
               <TableRow
                 key={m.id}
                 className="cursor-pointer"
@@ -204,6 +207,14 @@ export function MembersPage() {
           </TableBody>
         </Table>
       </Card>
+
+      {filtered.length > shown && (
+        <div className="mt-4 flex justify-center">
+          <Button variant="outline" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+            {t("common:actions.loadMore")}
+          </Button>
+        </div>
+      )}
 
       <p className="text-muted-foreground mt-3 text-sm">
         {t("summary", { filtered: filtered.length, total: visibleMembers.length })}
