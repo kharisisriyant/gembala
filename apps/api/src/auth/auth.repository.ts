@@ -18,9 +18,9 @@ import {
   authRefreshTokens,
   authSecurityEvents,
   authSessions,
-  authRateLimits,
   journeyStages,
 } from "../db/schema"
+import { consumeRateLimit } from "./rate-limit.repository"
 
 export type UserInsert = { email: string; name: string; passwordHash: string | null; googleSub?: string }
 export type RequestMetadata = { ipAddress?: string; userAgent?: string }
@@ -141,16 +141,7 @@ export class AuthRepository {
   }
 
   async consumeRateLimit(key: string, limit: number, windowMs: number, tx: Db | Tx = this.db): Promise<boolean> {
-    const now = new Date()
-    const [row] = await tx.select().from(authRateLimits).where(eq(authRateLimits.key, key))
-    if (!row || row.windowStartedAt.getTime() + windowMs <= now.getTime()) {
-      if (row) await tx.update(authRateLimits).set({ count: 1, windowStartedAt: now, updatedAt: now }).where(eq(authRateLimits.key, key))
-      else await tx.insert(authRateLimits).values({ key, count: 1, windowStartedAt: now, updatedAt: now })
-      return true
-    }
-    if (row.count >= limit) return false
-    await tx.update(authRateLimits).set({ count: row.count + 1, updatedAt: now }).where(eq(authRateLimits.key, key))
-    return true
+    return consumeRateLimit(tx, key, limit, windowMs)
   }
 
   async findUserById(id: string, tx: Db | Tx = this.db) {
