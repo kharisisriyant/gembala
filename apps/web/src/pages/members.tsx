@@ -21,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { MemberAvatar } from "@/components/member-avatar"
 import { Tag, TagList } from "@/components/tag"
@@ -49,7 +50,7 @@ export function MembersPage() {
   const { me, hasPermission } = useAuth()
   const canCreate = hasPermission("members", "create")
   const canUpdate = hasPermission("members", "update")
-  const { data: visibleMembers = [], isLoading } = useMembers()
+  const { data: visibleMembers = [], isSuccess, isLoadingError, refetch } = useMembers()
   const { data: groups = [] } = useGroups()
   const [query, setQuery] = useState("")
   const [activeTag, setActiveTag] = useState<string | null>(null)
@@ -186,7 +187,14 @@ export function MembersPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!isLoading && filtered.length === 0 && (
+            {isLoadingError && (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <LoadError onRetry={refetch} />
+                </TableCell>
+              </TableRow>
+            )}
+            {isSuccess && filtered.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-muted-foreground py-10 text-center">
                   {t("table.empty")}

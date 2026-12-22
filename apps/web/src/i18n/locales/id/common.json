@@ -60,5 +60,14 @@
     "add": "Tambah",
     "close": "Tutup",
     "notSpecified": "Tidak diisi"
+  },
+  "loading": "Memuat…",
+  "errors": {
+    "load": "Data tidak dapat dimuat.",
+    "retry": "Coba lagi",
+    "crashTitle": "Terjadi kesalahan",
+    "crashBody": "Muat ulang halaman untuk melanjutkan. Jika terus terjadi, beri tahu admin Anda.",
+    "reload": "Muat ulang halaman",
+    "forbidden": "Anda tidak memiliki akses ke halaman ini."
   }
 }

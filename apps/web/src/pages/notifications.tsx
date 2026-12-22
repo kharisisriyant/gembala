@@ -4,6 +4,7 @@ import { NOTIFICATION_CATEGORIES, type NotificationCategory } from "@gembala/sha
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { NotificationItem } from "@/components/notification-item"
 import { useMarkAllNotificationsRead, useNotifications, useUnreadNotificationCount } from "@/lib/queries"
@@ -14,7 +15,7 @@ export function NotificationsPage() {
   const { t } = useTranslation("notifications")
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [category, setCategory] = useState<NotificationCategory | typeof ALL>(ALL)
-  const { data, isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useNotifications({
+  const { data, isLoading, isLoadingError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useNotifications({
     unread: unreadOnly || undefined,
     category: category === ALL ? undefined : category,
   })
@@ -55,7 +56,9 @@ export function NotificationsPage() {
         </Select>
       </div>
       <Card className="divide-y overflow-hidden p-0">
-        {isLoading ? null : items.length === 0 ? (
+        {isLoading ? null : isLoadingError ? (
+          <LoadError onRetry={refetch} />
+        ) : items.length === 0 ? (
           <p className="text-muted-foreground p-8 text-center">{unreadOnly ? t("emptyUnread") : t("empty")}</p>
         ) : (
           items.map((item) => <NotificationItem key={item.id} item={item} />)

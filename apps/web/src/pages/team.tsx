@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { TeamRolesDialog } from "@/components/team-roles-dialog"
 import { useTeam } from "@/lib/queries"
@@ -19,7 +20,7 @@ import type { TeamMemberResponse } from "@gembala/shared"
 
 export function TeamPage() {
   const { t } = useTranslation("team")
-  const { data: team = [], isLoading } = useTeam()
+  const { data: team = [], isSuccess, isLoadingError, refetch } = useTeam()
   const [editing, setEditing] = useState<TeamMemberResponse | null>(null)
 
   return (
@@ -64,7 +65,8 @@ export function TeamPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && team.length === 0 && (
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && team.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

@@ -60,5 +60,14 @@
     "add": "Add",
     "close": "Close",
     "notSpecified": "Not specified"
+  },
+  "loading": "Loading…",
+  "errors": {
+    "load": "This could not be loaded.",
+    "retry": "Try again",
+    "crashTitle": "Something went wrong",
+    "crashBody": "Reload the page to continue. If it keeps happening, tell your admin.",
+    "reload": "Reload page",
+    "forbidden": "You don't have access to this page."
   }
 }
