@@ -160,27 +160,28 @@ and guards:
 
 ```ts
 // test/members.e2e-spec.ts
-describe("MembersController (e2e)", () => {
-  let app: INestApplication
+describe("Members (e2e)", () => {
+  let t: TestApp
+  let admin: string
 
   beforeAll(async () => {
-    await resetTestDb()
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile()
-    app = moduleRef.createNestApplication()
-    await app.init()
+    t = await createTestApp()
+    admin = await registerOrg(t, "First Church", "admin@first.test")
   })
+  afterAll(() => t?.app.close())
 
-  afterAll(() => app.close())
-
-  it("POST /members creates a member visible to the creating org", async () => {
-    await request(app.getHttpServer())
-      .post("/members")
-      .set("Authorization", `Bearer ${testToken}`)
-      .send({ name: "Jane", email: "jane@example.com", tags: [] })
-      .expect(201)
-  })
+  it("creates a member", () =>
+    t.http().post("/api/members").auth(admin, { type: "bearer" })
+      .send(memberInput("Jane", ["members"])).expect(201))
 })
 ```
+
+`test/test-app.ts` boots the app exactly as `main.ts` does (both call
+`setupApp`), replaces mail with a recorder, and blanks every env var first so a
+local `.env` cannot reach Telegram, Resend or Google. `@nestjs/schedule` is
+ESM-only, so `jest-e2e.json` maps it to a no-op stub: crons never fire in tests.
+The defaults expect Postgres on 5433 and Redis on 6380 (`pnpm db:up`); point
+`TEST_DATABASE_ADMIN_URL` and `TEST_REDIS_URL` elsewhere if those are taken.
 
 Test DB: a separate Postgres database (or schema) from dev, reset via
 migration + optional seed before each e2e run — never point e2e tests at

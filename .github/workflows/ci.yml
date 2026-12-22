@@ -42,3 +42,39 @@ jobs:
 
       - name: Web type-check and build
         run: pnpm --filter @gembala/web build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gembala
+          POSTGRES_PASSWORD: gembala
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gembala" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6380:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: API e2e tests
+        run: pnpm --filter @gembala/api test:e2e
