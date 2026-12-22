@@ -101,7 +101,7 @@ apps/web/src/
 
 apps/api/src/
   auth/            register, login, reset password, accept invite
-  authz/           JwtAuthGuard, RolesGuard, ScopeService (tag-subtree RBAC)
+  authz/           JwtAuthGuard, PermissionsGuard, ScopeService (tag-subtree RBAC)
   db/              drizzle module, schema, seed
   invites/ members/ groups/ tags/ dashboard/  domain modules
   mail/            MailService abstraction + console stub
