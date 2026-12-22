@@ -37,6 +37,9 @@ jobs:
       - name: API unit tests
         run: pnpm --filter @gembala/api test
 
+      - name: Shared and web unit tests
+        run: pnpm --filter @gembala/shared --filter @gembala/web test
+
       - name: Web lint
         run: pnpm --filter @gembala/web lint
 
