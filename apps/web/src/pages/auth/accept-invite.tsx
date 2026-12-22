@@ -37,10 +37,10 @@ export function AcceptInvitePage() {
     setBusy(true)
     try {
       await acceptInvite({ token, name, password })
-      toast.success(`Welcome to ${invite?.orgName}`)
+      toast.success(t("acceptInvite.welcome", { org: invite?.orgName }))
       navigate("/dashboard", { replace: true })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not accept invite")
+      toast.error(err instanceof Error ? err.message : t("acceptInvite.error"))
     } finally {
       setBusy(false)
     }
@@ -48,9 +48,9 @@ export function AcceptInvitePage() {
 
   if (!token || error) {
     return (
-      <AuthShell title="Invalid invite" description="This invite link is invalid, expired, or revoked.">
+      <AuthShell title={t("acceptInvite.invalidTitle")} description={t("acceptInvite.invalidDescription")}>
         <Button asChild className="w-full" variant="outline">
-          <Link to="/login">Go to sign in</Link>
+          <Link to="/login">{t("signIn")}</Link>
         </Button>
       </AuthShell>
     )
@@ -58,28 +58,28 @@ export function AcceptInvitePage() {
 
   if (isLoading || !invite) {
     return (
-      <AuthShell title="Checking invite…" description="One moment.">
-        <p className="text-muted-foreground text-sm">Loading…</p>
+      <AuthShell title={t("acceptInvite.checkingTitle")} description={t("acceptInvite.checkingDescription")}>
+        <p className="text-muted-foreground text-sm">{t("common:loading")}</p>
       </AuthShell>
     )
   }
 
   return (
     <AuthShell
-      title={`Join ${invite.orgName}`}
-      description={`You've been invited as ${invite.roles.map((r) => r.name).join(", ")} (${invite.email}).`}
+      title={t("acceptInvite.title", { org: invite.orgName })}
+      description={t("acceptInvite.description", { roles: invite.roles.map((r) => r.name).join(", "), email: invite.email })}
     >
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <div className="text-muted-foreground mb-2 text-xs font-medium uppercase">Your scope</div>
+          <div className="text-muted-foreground mb-2 text-xs font-medium uppercase">{t("acceptInvite.scope")}</div>
           <TagList tags={invite.scopeTags} />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="name">Your full name</Label>
+          <Label htmlFor="name">{t("name")}</Label>
           <Input id="name" autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="password">Choose a password</Label>
+          <Label htmlFor="password">{t("passwordChoose")}</Label>
           <Input
             id="password"
             type="password"
@@ -91,7 +91,7 @@ export function AcceptInvitePage() {
           />
         </div>
         <Button type="submit" className="w-full" disabled={busy}>
-          {busy ? "Joining…" : "Join organization"}
+          {busy ? t("acceptInvite.joining") : t("acceptInvite.join")}
         </Button>
       </form>
       {authConfig?.googleSignIn && (

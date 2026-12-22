@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Navigate, useLocation } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
@@ -139,9 +140,10 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 function Forbidden() {
+  const { t } = useTranslation()
   return (
     <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
-      You don't have access to this page.
+      {t("errors.forbidden")}
     </div>
   )
 }
