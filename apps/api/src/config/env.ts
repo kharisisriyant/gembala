@@ -14,6 +14,8 @@ export const envSchema = z.object({
   AUTH_LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   AUTH_PASSWORD_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   PORT: z.coerce.number().default(3000),
+  // How many reverse proxies sit in front of the API. 0 = reached directly. Too high lets clients forge their IP.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
   RESEND_FROM_EMAIL: z.string().email().default("onboarding@resend.dev"),

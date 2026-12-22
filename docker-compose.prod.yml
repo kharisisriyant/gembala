@@ -34,6 +34,8 @@ services:
       JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:-default}
       JWT_SECRET: ${JWT_SECRET:-}
       PORT: 3000
+      # One TLS proxy in front (see DEPLOY.md). Per-IP rate limits depend on this.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       WEB_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN}
       PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
       # Required: without a key the API prints reset links to its log instead of emailing them.
