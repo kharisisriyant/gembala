@@ -12,6 +12,7 @@ import {
   attendanceHeatmapResponseSchema,
   authResponseSchema,
   authConfigResponseSchema,
+  healthResponseSchema,
   googleCalendarStatusResponseSchema,
   googleConnectUrlResponseSchema,
   aiProviderResponseSchema,
@@ -128,3 +129,4 @@ export class AiModelResponseDto extends createZodDto(aiModelResponseSchema) {}
 export class AiFallbackResponseDto extends createZodDto(aiFallbackResponseSchema) {}
 export class AiUsageResponseDto extends createZodDto(aiUsageResponseSchema) {}
 export class AiOrgUsageResponseDto extends createZodDto(aiOrgUsageResponseSchema) {}
+export class HealthResponseDto extends createZodDto(healthResponseSchema) {}

@@ -1001,6 +1001,8 @@ export type InvitePreviewResponse = {
 // Dashboard
 // ---------------------------------------------------------------------------
 
+export type HealthResponse = { status: "ok" }
+
 export type DashboardResponse = {
   memberCount: number
   activeCount: number

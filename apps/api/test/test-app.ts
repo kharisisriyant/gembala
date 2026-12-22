@@ -17,6 +17,7 @@ export type SentLink = { to: string; link: string }
 export type TestApp = { app: NestExpressApplication; db: Db; mail: SentLink[]; http: () => ReturnType<typeof request> }
 
 // Boots the whole AppModule on a fresh database, the way main.ts does.
+// Once per spec file: AppModule keeps the env it was first imported with.
 export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
   const url = await resetTestDb()
   // Blank every known variable first: a developer's apps/api/.env must not reach

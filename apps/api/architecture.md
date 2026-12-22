@@ -32,7 +32,7 @@ Cross-cutting, not a feature module:
 
 ```
 swagger/
-  setup-swagger.ts             # builds + serves the OpenAPI document (called from main.ts)
+  setup-swagger.ts             # builds + serves the OpenAPI document (called from app.setup.ts, not in production)
   extensions.ts                # x-* vendor-extension keys shared with authz/decorators.ts
   response-dtos.ts             # createZodDto classes for every response type (docs only)
 ```
@@ -222,8 +222,8 @@ coverage is added as each module goes through Phase 2.
 ## API documentation (Swagger)
 
 The API describes itself with OpenAPI via `@nestjs/swagger`, wired up in
-`swagger/setup-swagger.ts` and called from `main.ts` after the global
-prefix is set. Because `useGlobalPrefix` is on, it is served at:
+`swagger/setup-swagger.ts` and called from `app.setup.ts` after the global
+prefix is set. It is not served when `NODE_ENV=production`. Because `useGlobalPrefix` is on, it is served at:
 
 | URL | What |
 |---|---|

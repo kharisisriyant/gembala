@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm"
+import { AuthService } from "../src/auth/auth.service"
 import { createTestApp, PASSWORD, registerOrg, WEB_ORIGIN, type TestApp } from "./test-app"
 
 describe("Auth (e2e)", () => {
@@ -47,6 +49,19 @@ describe("Auth (e2e)", () => {
     const statuses = await Promise.all(Array.from({ length: 20 }, async () => (await refresh("", "", "10.0.2.1")).status))
     expect(statuses.filter((s) => s === 401)).toHaveLength(5)
     expect(statuses.filter((s) => s === 429)).toHaveLength(15)
+  })
+
+  it("purges expired auth rows and keeps live sessions", async () => {
+    const live = await login("10.0.0.6").expect(200)
+    await login("10.0.0.7").expect(200)
+    await t.db.execute(sql`update auth_sessions set expires_at = now() - interval '1 minute' where ip_address = '10.0.0.7'`)
+    await t.db.execute(sql`update auth_rate_limits set window_started_at = now() - interval '2 days' where key like '%10.0.0.7%'`)
+
+    const purged = await t.app.get(AuthService).purgeExpired()
+
+    expect(purged).toMatchObject({ sessions: 1 })
+    expect(purged.rateLimits).toBeGreaterThan(0)
+    await t.http().get("/api/auth/me").auth(live.body.accessToken, { type: "bearer" }).expect(200)
   })
 
   it("resets a password once and ends existing sessions", async () => {

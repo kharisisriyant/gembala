@@ -30,6 +30,7 @@ import {
   type AuthResponse,
   type AuthConfigResponse,
   type CsrfResponse,
+  type HealthResponse,
   type GoogleCalendarStatusResponse,
   type GoogleConnectUrlResponse,
   type AiProviderResponse,
@@ -678,3 +679,5 @@ export const aiOrgUsageResponseSchema = z.object({
   byUser: z.array(aiUsageRowSchema),
   byModel: z.array(aiUsageRowSchema),
 }) satisfies z.ZodType<AiOrgUsageResponse>
+
+export const healthResponseSchema = z.object({ status: z.literal("ok") }) satisfies z.ZodType<HealthResponse>
