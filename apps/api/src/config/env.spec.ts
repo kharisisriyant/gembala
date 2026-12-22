@@ -46,3 +46,16 @@ describe("validateEnv: AI keys encryption key", () => {
     expect(validateEnv({ ...base, AI_KEYS_ENCRYPTION_KEY: "k".repeat(32) }).AI_KEYS_ENCRYPTION_KEY).toBe("k".repeat(32))
   })
 })
+
+describe("validateEnv: empty values", () => {
+  it("treats every empty optional value as unset, so an unconfigured feature does not stop the API", () => {
+    const env = validateEnv({ ...base, TELEGRAM_BOT_TOKEN: "", TELEGRAM_WEBHOOK_URL: "", RESEND_API_KEY: "", GOOGLE_CLIENT_ID: "", RESEND_FROM_EMAIL: "" })
+    expect(env.TELEGRAM_WEBHOOK_URL).toBeUndefined()
+    expect(env.RESEND_API_KEY).toBeUndefined()
+    expect(env.RESEND_FROM_EMAIL).toBe("onboarding@resend.dev")
+  })
+
+  it("still rejects an empty required value", () => {
+    expect(() => validateEnv({ ...base, DATABASE_URL: "" })).toThrow()
+  })
+})

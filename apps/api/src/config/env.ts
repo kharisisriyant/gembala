@@ -27,8 +27,8 @@ export const envSchema = z.object({
   NOTIFICATION_LINK_SECRET: z.string().min(32).optional(),
   REDIS_URL: z.string().url().optional(),
   NOTIFICATIONS_WORKERS: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
-  // Encrypts AI provider API keys at rest. docker compose passes unset vars as "", so treat that as unset.
-  AI_KEYS_ENCRYPTION_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
+  // Encrypts AI provider API keys at rest.
+  AI_KEYS_ENCRYPTION_KEY: z.string().min(32).optional(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_TOKEN_ENCRYPTION_KEY: z.string().min(32).optional(),
@@ -36,7 +36,9 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>
 
-export function validateEnv(config: Record<string, unknown>): Env {
+export function validateEnv(raw: Record<string, unknown>): Env {
+  // docker compose passes unset vars as "", so treat an empty value as unset everywhere.
+  const config = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== ""))
   // Keep local deployments running through one configuration migration; new
   // deployments must use JWT_SIGNING_KEYS so keys can be rotated with `kid`.
   const legacySecret = typeof config.JWT_SECRET === "string" ? config.JWT_SECRET : undefined
