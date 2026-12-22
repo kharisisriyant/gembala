@@ -11,6 +11,7 @@ import type {
   RegisterInput,
 } from "@gembala/shared"
 import { permissionKey } from "@gembala/shared"
+import { PageLoading } from "@/components/page-loading"
 import { apiFetch, authenticate, clearToken, getToken, logoutRequest, restoreSession, setToken } from "./api"
 
 type AuthContextValue = {
@@ -129,11 +130,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
   if (isLoading) {
-    return (
-      <div className="text-muted-foreground flex h-dvh items-center justify-center text-sm">
-        Loading…
-      </div>
-    )
+    return <PageLoading className="h-dvh" />
   }
   if (!me) {
     return <Navigate to="/login" state={{ from: location }} replace />

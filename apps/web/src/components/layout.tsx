@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import {
   SidebarInset,
@@ -6,6 +7,7 @@ import {
 } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { PageLoading } from "@/components/page-loading"
 import { AppSidebar } from "@/components/app-sidebar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { LanguageToggle } from "@/components/language-toggle"
@@ -30,7 +32,9 @@ export function Layout() {
         </header>
         <main className="min-w-0 flex-1 p-4 md:p-6">
           <ErrorBoundary key={pathname}>
-            <Outlet />
+            <Suspense fallback={<PageLoading className="h-64" />}>
+              <Outlet />
+            </Suspense>
           </ErrorBoundary>
         </main>
       </SidebarInset>
