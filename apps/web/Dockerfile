@@ -4,8 +4,8 @@
 #     --build-arg VITE_API_URL=https://api.staging.example.com/api \
 #     -t gembala-web .
 
-FROM node:20-alpine AS base
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+FROM node:22-alpine AS base
+RUN corepack enable
 WORKDIR /repo
 
 FROM base AS deps
