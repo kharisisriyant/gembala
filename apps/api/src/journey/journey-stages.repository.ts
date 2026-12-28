@@ -47,6 +47,15 @@ export class JourneyStagesRepository {
     await tx.delete(journeyStageAssignments).where(and(eq(journeyStageAssignments.orgId, orgId), eq(journeyStageAssignments.stageId, stageId), eq(journeyStageAssignments.memberId, memberId)))
   }
 
+  memberAssignments(orgId: string, memberId: string, tx: Db | Tx = this.db) {
+    return tx
+      .select({ stageId: journeyStageAssignments.stageId, name: journeyStages.name, createdAt: journeyStageAssignments.createdAt })
+      .from(journeyStageAssignments)
+      .innerJoin(journeyStages, eq(journeyStages.id, journeyStageAssignments.stageId))
+      .where(and(eq(journeyStageAssignments.orgId, orgId), eq(journeyStageAssignments.memberId, memberId)))
+      .orderBy(asc(journeyStageAssignments.createdAt))
+  }
+
   assignments(orgId: string, tx: Db | Tx = this.db) {
     return tx.select({ stageId: journeyStageAssignments.stageId, memberId: journeyStageAssignments.memberId, createdAt: journeyStageAssignments.createdAt }).from(journeyStageAssignments).where(eq(journeyStageAssignments.orgId, orgId))
   }

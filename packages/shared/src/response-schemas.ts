@@ -62,6 +62,7 @@ import {
   type MemberDetailResponse,
   type MemberImportResult,
   type MemberJourneyResponse,
+  type MemberStageAssignmentResponse,
   type MemberRelationshipResponse,
   type MemberResponse,
   type MilestoneResponse,
@@ -508,7 +509,14 @@ export const leadershipAssessmentResponseSchema = z.object({
   assessedAt: z.string().describe("ISO 8601 timestamp"),
 }) satisfies z.ZodType<LeadershipAssessmentResponse>
 
+export const memberStageAssignmentResponseSchema = z.object({
+  stageId: z.string(),
+  name: z.string(),
+  assignedAt: z.string(),
+}) satisfies z.ZodType<MemberStageAssignmentResponse>
+
 export const memberJourneyResponseSchema = z.object({
+  stages: z.array(memberStageAssignmentResponseSchema).describe("Manual stage assignments, oldest first"),
   milestones: z.array(milestoneResponseSchema),
   enrollments: z.array(enrollmentResponseSchema),
   assessments: z

@@ -94,7 +94,12 @@
     "recordedBy": "by {{name}}",
     "started": "Started {{date}}",
     "completed": "completed {{date}}",
-    "deleteMilestone": "Delete milestone"
+    "deleteMilestone": "Delete milestone",
+    "inStages": "In stage:",
+    "since": "Since {{date}}",
+    "removeFromStage": "Remove from {{stage}}",
+    "stageRemoved": "Removed from stage",
+    "stageRemoveError": "Could not remove from stage"
   },
   "milestoneForm": {
     "title": "Record milestone",

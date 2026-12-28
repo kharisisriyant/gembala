@@ -1,7 +1,7 @@
 import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
-import { Plus, Trash2 } from "lucide-react"
-import { enrollmentStatusSchema, type EnrollmentStatus } from "@gembala/shared"
+import { Plus, Trash2, X } from "lucide-react"
+import { enrollmentStatusSchema, todayInZone, type EnrollmentStatus } from "@gembala/shared"
 import { Badge } from "@/components/ui/badge"
 import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
@@ -14,7 +14,14 @@ import {
 } from "@/components/ui/select"
 import { AssessmentDialog, EnrollDialog, MilestoneDialog } from "@/components/journey-dialogs"
 import { useAuth } from "@/lib/auth"
-import { useAssignJourneyStage, useDeleteMilestone, useJourneyStages, useMemberJourney, useUpdateEnrollment } from "@/lib/queries"
+import {
+  useAssignJourneyStage,
+  useDeleteMilestone,
+  useJourneyStages,
+  useMemberJourney,
+  useUnassignJourneyStage,
+  useUpdateEnrollment,
+} from "@/lib/queries"
 import { formatDate } from "@/lib/helpers"
 
 function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
@@ -45,6 +52,7 @@ export function MemberJourney({ memberId, memberName }: { memberId: string; memb
   const removeMilestone = useDeleteMilestone()
   const updateEnrollment = useUpdateEnrollment()
   const assignStage = useAssignJourneyStage()
+  const unassignStage = useUnassignJourneyStage()
   const { data: stages = [] } = useJourneyStages()
 
   if (!canRead) return null
@@ -72,6 +80,18 @@ export function MemberJourney({ memberId, memberName }: { memberId: string; memb
   const enrollments = journey?.enrollments ?? []
   const current = journey?.assessments[0]
 
+  const memberStages = journey?.stages ?? []
+  const assignable = stages.filter((s) => s.active && !memberStages.some((m) => m.stageId === s.id))
+
+  const removeFromStage = async (stageId: string) => {
+    try {
+      await unassignStage.mutateAsync({ stageId, memberId })
+      toast(t("memberSection.stageRemoved"))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("memberSection.stageRemoveError"))
+    }
+  }
+
   const addToStage = async (stageId: string) => {
     try {
       await assignStage.mutateAsync({ stageId, memberId })
@@ -86,12 +106,35 @@ export function MemberJourney({ memberId, memberName }: { memberId: string; memb
       {confirmDialog}
       <div className="text-sm font-semibold">{t("memberSection.title")}</div>
 
-      {canCreate && stages.length > 0 && (
+      {memberStages.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-muted-foreground text-xs">{t("memberSection.inStages")}</span>
+          {memberStages.map((s) => (
+            <Badge key={s.stageId} variant="info" className="gap-1" title={t("memberSection.since", { date: formatDate(todayInZone(new Date(s.assignedAt))) })}>
+              {s.name}
+              {canDelete && (
+                <button
+                  type="button"
+                  className="-mr-1 rounded-sm opacity-70 hover:opacity-100"
+                  aria-label={t("memberSection.removeFromStage", { stage: s.name })}
+                  disabled={unassignStage.isPending}
+                  onClick={() => void removeFromStage(s.stageId)}
+                >
+                  <X className="size-3" />
+                </button>
+              )}
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      {canCreate && assignable.length > 0 && (
         <div className="flex items-center gap-2 rounded-md border p-2">
           <span className="text-sm">{t("memberSection.addToStage")}</span>
-          <Select onValueChange={addToStage}>
+          {/* value stays empty: picking a stage adds it, then the picker resets */}
+          <Select value="" onValueChange={addToStage} disabled={assignStage.isPending}>
             <SelectTrigger className="h-8 flex-1"><SelectValue placeholder={t("memberSection.stagePlaceholder")} /></SelectTrigger>
-            <SelectContent>{stages.filter((s) => s.active).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+            <SelectContent>{assignable.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
           </Select>
         </div>
       )}

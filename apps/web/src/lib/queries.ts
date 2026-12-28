@@ -1002,6 +1002,11 @@ export function useAssignJourneyStage() {
   return useMutation({ mutationFn: ({ stageId, memberId }: { stageId: string; memberId: string }) => apiFetch<void>(`/journey/stages/${stageId}/assignments`, { method: "POST", body: { memberId } }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["journey"] }) })
 }
 
+export function useUnassignJourneyStage() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: ({ stageId, memberId }: { stageId: string; memberId: string }) => apiFetch<void>(`/journey/stages/${stageId}/assignments/${memberId}`, { method: "DELETE" }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["journey"] }) })
+}
+
 export function useCourses(enabled = true) {
   return useQuery({
     queryKey: ["courses"],

@@ -941,7 +941,16 @@ export type LeadershipAssessmentResponse = {
   assessedAt: string
 }
 
+// A manual journey-stage assignment of one member.
+export type MemberStageAssignmentResponse = {
+  stageId: string
+  name: string
+  assignedAt: string
+}
+
 export type MemberJourneyResponse = {
+  // manual stage assignments, oldest first
+  stages: MemberStageAssignmentResponse[]
   milestones: MilestoneResponse[]
   enrollments: EnrollmentResponse[]
   // newest first; [0] is the current assessment

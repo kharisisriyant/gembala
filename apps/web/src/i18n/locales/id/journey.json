@@ -93,7 +93,12 @@
     "recordedBy": "oleh {{name}}",
     "started": "Mulai {{date}}",
     "completed": "selesai {{date}}",
-    "deleteMilestone": "Hapus tahapan"
+    "deleteMilestone": "Hapus tahapan",
+    "inStages": "Di tahap:",
+    "since": "Sejak {{date}}",
+    "removeFromStage": "Keluarkan dari {{stage}}",
+    "stageRemoved": "Dikeluarkan dari tahap",
+    "stageRemoveError": "Tidak dapat mengeluarkan dari tahap"
   },
   "milestoneForm": {
     "title": "Catat tahapan",
