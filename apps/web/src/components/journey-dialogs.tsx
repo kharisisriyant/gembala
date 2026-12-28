@@ -5,6 +5,7 @@ import {
   leadershipLevelSchema,
   leadershipTargetRoleSchema,
   milestoneTypeSchema,
+  todayInZone,
   type LeadershipLevel,
   type LeadershipTargetRole,
   type MilestoneType,
@@ -37,7 +38,7 @@ import {
   useEnrollMember,
 } from "@/lib/queries"
 
-const today = () => new Date().toISOString().slice(0, 10)
+const today = () => todayInZone()
 
 type DialogProps = { memberId: string; memberName: string; trigger: React.ReactNode }
 
