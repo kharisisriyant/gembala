@@ -211,7 +211,7 @@ describe("AuthService", () => {
     it("resolves silently for an unknown email, sending no mail", async () => {
       auth.findUserByEmail.mockResolvedValue(undefined as any)
 
-      await service.forgotPassword("nobody@x.com")
+      await service.forgotPassword({ email: "nobody@x.com", locale: "id" })
 
       expect(auth.insertPasswordResetToken).not.toHaveBeenCalled()
       expect(mail.sendPasswordReset).not.toHaveBeenCalled()
@@ -220,7 +220,7 @@ describe("AuthService", () => {
     it("stores a hashed token and emails the reset link", async () => {
       auth.findUserByEmail.mockResolvedValue({ id: "u1", email: "a@x.com" } as any)
 
-      await service.forgotPassword("A@X.com")
+      await service.forgotPassword({ email: "A@X.com", locale: "en" })
 
       expect(auth.insertPasswordResetToken).toHaveBeenCalledWith(
         expect.objectContaining({ userId: "u1" }),
@@ -228,6 +228,7 @@ describe("AuthService", () => {
       expect(mail.sendPasswordReset).toHaveBeenCalledWith(
         "a@x.com",
         expect.stringContaining("https://app.example.com/reset-password?token="),
+        "en",
       )
     })
   })

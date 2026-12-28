@@ -19,9 +19,11 @@ export type NotificationMail = {
   headers?: Record<string, string>
 }
 
+export type MailLocale = "en" | "id"
+
 export abstract class MailService {
-  abstract sendPasswordReset(to: string, link: string): Promise<void>
-  abstract sendInvite(to: string, orgName: string, link: string): Promise<void>
+  abstract sendPasswordReset(to: string, link: string, locale: MailLocale): Promise<void>
+  abstract sendInvite(to: string, orgName: string, link: string, locale: MailLocale): Promise<void>
   // Returns the provider message id when there is one. Throws MailSendError.
   abstract sendNotification(to: string, message: NotificationMail): Promise<{ id?: string }>
 }

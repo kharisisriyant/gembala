@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,6 +9,7 @@ import { apiFetch } from "@/lib/api"
 import { AuthShell } from "./auth-shell"
 
 export function ForgotPasswordPage() {
+  const { i18n } = useTranslation()
   const [email, setEmail] = useState("")
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -16,7 +18,7 @@ export function ForgotPasswordPage() {
     e.preventDefault()
     setBusy(true)
     try {
-      await apiFetch<void>("/auth/forgot-password", { method: "POST", body: { email } })
+      await apiFetch<void>("/auth/forgot-password", { method: "POST", body: { email, locale: i18n.language.startsWith("en") ? "en" : "id" } })
       setSent(true)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Something went wrong")

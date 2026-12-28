@@ -140,7 +140,7 @@ export class AuthController {
   @Public()
   @HttpCode(204)
   @Post("forgot-password")
-  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<void> { await this.auth.forgotPassword(dto.email, this.metadata(req)) }
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request): Promise<void> { await this.auth.forgotPassword(dto, this.metadata(req)) }
 
   @ApiOperation({ summary: "Set a new password using a reset token and revoke all sessions" })
   @ApiNoContentResponse({ description: "Password reset" })

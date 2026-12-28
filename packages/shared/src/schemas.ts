@@ -82,8 +82,10 @@ export const loginSchema = z.object({
 })
 export type LoginInput = z.infer<typeof loginSchema>
 
+// The web app sends its UI language so the email matches what the user sees.
 export const forgotPasswordSchema = z.object({
   email: z.string().email(),
+  locale: z.enum(["en", "id"]).default("id"),
 })
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 
@@ -996,6 +998,8 @@ export const inviteCreateSchema = z.object({
   email: z.string().email().max(255),
   roleIds: z.array(z.string().uuid()).min(1, "pick at least one role"),
   scopeTags: z.array(tagNameSchema).min(1, "pick at least one scope tag"),
+  // Language of the invite email; the web app sends the inviter's UI language.
+  locale: z.enum(["en", "id"]).default("id"),
 })
 export type InviteCreateInput = z.infer<typeof inviteCreateSchema>
 

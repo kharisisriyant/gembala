@@ -97,7 +97,7 @@ export class InvitesService {
     })
 
     const webOrigin = this.config.getOrThrow<string>("WEB_ORIGIN")
-    await this.mail.sendInvite(created.email, auth.orgName, `${webOrigin}/accept-invite?token=${token}`)
+    await this.mail.sendInvite(created.email, auth.orgName, `${webOrigin}/accept-invite?token=${token}`, input.locale)
 
     return {
       id: created.id,

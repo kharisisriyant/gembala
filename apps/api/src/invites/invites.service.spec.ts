@@ -109,6 +109,7 @@ describe("InvitesService", () => {
         email: "A@X.com",
         scopeTags: ["youth"],
         roleIds: ["r1"],
+        locale: "en",
       } as any)
 
       expect(db.transaction).toHaveBeenCalled()
@@ -122,6 +123,7 @@ describe("InvitesService", () => {
         "a@x.com",
         auth.orgName,
         expect.stringContaining("https://app.example.com/accept-invite?token="),
+        "en",
       )
       expect(result.status).toBe("pending")
       expect(result.roles).toEqual([{ id: "r1", name: "Leader" }])

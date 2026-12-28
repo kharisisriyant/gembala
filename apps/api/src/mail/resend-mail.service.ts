@@ -2,7 +2,53 @@ import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { Resend } from "resend"
 import { emailButton, emailLinkFallback, emailParagraph, escapeHtml, renderEmailLayout } from "./email-layout"
-import { MailSendError, MailService, type NotificationMail } from "./mail.service"
+import { MailSendError, MailService, type MailLocale, type NotificationMail } from "./mail.service"
+
+// intro(org) receives already-escaped HTML in the html part and raw text in the text part.
+const COPY = {
+  en: {
+    fallback: "If the button doesn't work, copy and paste this link into your browser:",
+    reset: {
+      subject: "Reset your Gembala password",
+      preheader: "Use this link to reset your password. It expires in 1 hour.",
+      heading: "Reset your password",
+      intro: "We received a request to reset the password for your Gembala account. Select the button below to choose a new one.",
+      button: "Reset password",
+      expires: "This link expires in 1 hour.",
+      ignore: "If you did not request a password reset, you can safely ignore this email. Your password will not change.",
+    },
+    invite: {
+      subject: (org: string) => `You're invited to join ${org} on Gembala`,
+      preheader: (org: string) => `Join ${org} on Gembala. This invitation expires in 7 days.`,
+      heading: "You're invited",
+      intro: (org: string) => `You've been invited to join ${org} on Gembala.`,
+      button: "Accept invitation",
+      expires: "This link expires in 7 days.",
+      ignore: "If you weren't expecting this invitation, you can ignore this email.",
+    },
+  },
+  id: {
+    fallback: "Jika tombol tidak berfungsi, salin dan tempel tautan ini ke browser Anda:",
+    reset: {
+      subject: "Atur ulang kata sandi Gembala Anda",
+      preheader: "Gunakan tautan ini untuk mengatur ulang kata sandi. Berlaku 1 jam.",
+      heading: "Atur ulang kata sandi",
+      intro: "Kami menerima permintaan untuk mengatur ulang kata sandi akun Gembala Anda. Pilih tombol di bawah untuk membuat kata sandi baru.",
+      button: "Atur ulang kata sandi",
+      expires: "Tautan ini berlaku selama 1 jam.",
+      ignore: "Jika Anda tidak meminta pengaturan ulang kata sandi, abaikan email ini. Kata sandi Anda tidak akan berubah.",
+    },
+    invite: {
+      subject: (org: string) => `Anda diundang bergabung dengan ${org} di Gembala`,
+      preheader: (org: string) => `Bergabung dengan ${org} di Gembala. Undangan ini berlaku 7 hari.`,
+      heading: "Anda diundang",
+      intro: (org: string) => `Anda diundang untuk bergabung dengan ${org} di Gembala.`,
+      button: "Terima undangan",
+      expires: "Tautan ini berlaku selama 7 hari.",
+      ignore: "Jika Anda tidak mengharapkan undangan ini, abaikan email ini.",
+    },
+  },
+} as const
 
 @Injectable()
 export class ResendMailService extends MailService {
@@ -18,41 +64,42 @@ export class ResendMailService extends MailService {
     this.from = `${fromName} <${fromEmail}>`
   }
 
-  async sendPasswordReset(to: string, link: string): Promise<void> {
+  async sendPasswordReset(to: string, link: string, locale: MailLocale): Promise<void> {
+    const c = COPY[locale].reset
     await this.send({
       to,
-      subject: "Reset your Gembala password",
-      text: `Reset your Gembala password by opening this link: ${link}\n\nThis link expires in 1 hour. If you did not request a password reset, you can safely ignore this email.`,
+      subject: c.subject,
+      text: `${c.intro}\n\n${link}\n\n${c.expires} ${c.ignore}`,
       html: renderEmailLayout({
-        lang: "en",
-        preheader: "Use this link to reset your password. It expires in 1 hour.",
-        heading: "Reset your password",
+        lang: locale,
+        preheader: c.preheader,
+        heading: c.heading,
         content:
-          emailParagraph("We received a request to reset the password for your Gembala account. Select the button below to choose a new one.") +
-          emailButton("Reset password", link) +
-          emailParagraph("This link expires in 1 hour.") +
-          emailLinkFallback("If the button doesn't work, copy and paste this link into your browser:", link),
-        footer: "If you did not request a password reset, you can safely ignore this email. Your password will not change.",
+          emailParagraph(c.intro) +
+          emailButton(c.button, link) +
+          emailParagraph(c.expires) +
+          emailLinkFallback(COPY[locale].fallback, link),
+        footer: c.ignore,
       }),
     })
   }
 
-  async sendInvite(to: string, orgName: string, link: string): Promise<void> {
-    const escapedOrgName = escapeHtml(orgName)
+  async sendInvite(to: string, orgName: string, link: string, locale: MailLocale): Promise<void> {
+    const c = COPY[locale].invite
     await this.send({
       to,
-      subject: `You're invited to join ${orgName} on Gembala`,
-      text: `You've been invited to join ${orgName} on Gembala. Accept your invitation here: ${link}\n\nThis link expires in 7 days.`,
+      subject: c.subject(orgName),
+      text: `${c.intro(orgName)}\n\n${link}\n\n${c.expires}`,
       html: renderEmailLayout({
-        lang: "en",
-        preheader: `Join ${orgName} on Gembala. This invitation expires in 7 days.`,
-        heading: "You're invited",
+        lang: locale,
+        preheader: c.preheader(orgName),
+        heading: c.heading,
         content:
-          emailParagraph(`You've been invited to join <strong>${escapedOrgName}</strong> on Gembala.`) +
-          emailButton("Accept invitation", link) +
-          emailParagraph("This link expires in 7 days.") +
-          emailLinkFallback("If the button doesn't work, copy and paste this link into your browser:", link),
-        footer: "If you weren't expecting this invitation, you can ignore this email.",
+          emailParagraph(c.intro(`<strong>${escapeHtml(orgName)}</strong>`)) +
+          emailButton(c.button, link) +
+          emailParagraph(c.expires) +
+          emailLinkFallback(COPY[locale].fallback, link),
+        footer: c.ignore,
       }),
     })
   }
