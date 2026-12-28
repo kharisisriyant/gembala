@@ -25,7 +25,20 @@
     "course_completed": "Kelas selesai",
     "leadership_ready": "Siap memimpin"
   },
-  "stages": { "title": "Tahap pertumbuhan", "description": "Atur aturan otomatis dan pengingat tindak lanjut. Anggota juga dapat ditambahkan secara manual.", "name": "Nama tahap", "add": "Tambah", "added": "Tahap ditambahkan", "updated": "Tahap diperbarui", "deleted": "Tahap dihapus", "error": "Tahap tidak dapat disimpan", "days_one": "{{count}} hari", "days_other": "{{count}} hari" },
+  "stages": {
+    "title": "Tahap pertumbuhan",
+    "description": "Atur aturan otomatis dan pengingat tindak lanjut. Anggota juga dapat ditambahkan secara manual.",
+    "name": "Nama tahap",
+    "add": "Tambah",
+    "added": "Tahap ditambahkan",
+    "updated": "Tahap diperbarui",
+    "deleted": "Tahap dihapus",
+    "error": "Tahap tidak dapat disimpan",
+    "days_one": "{{count}} hari",
+    "days_other": "{{count}} hari",
+    "reminderDays": "Pengingat tindak lanjut setelah (hari, 0 = tidak ada)",
+    "daysUnit": "hari"
+  },
   "table": {
     "member": "Jemaat",
     "tags": "Tag",

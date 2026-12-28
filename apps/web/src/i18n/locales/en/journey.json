@@ -26,7 +26,20 @@
     "course_completed": "Course completed",
     "leadership_ready": "Leadership ready"
   },
-  "stages": { "title": "Journey stages", "description": "Configure automatic rules and follow-up reminders. Members can also be added manually.", "name": "Stage name", "add": "Add", "added": "Stage added", "updated": "Stage updated", "deleted": "Stage deleted", "error": "Could not save stage", "days_one": "{{count}} day", "days_other": "{{count}} days" },
+  "stages": {
+    "title": "Journey stages",
+    "description": "Configure automatic rules and follow-up reminders. Members can also be added manually.",
+    "name": "Stage name",
+    "add": "Add",
+    "added": "Stage added",
+    "updated": "Stage updated",
+    "deleted": "Stage deleted",
+    "error": "Could not save stage",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "reminderDays": "Follow-up reminder after (days, 0 = none)",
+    "daysUnit": "days"
+  },
   "table": {
     "member": "Member",
     "tags": "Tags",
