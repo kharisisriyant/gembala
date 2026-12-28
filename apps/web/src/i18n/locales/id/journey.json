@@ -119,7 +119,9 @@
     "enrolled": "Berhasil didaftarkan",
     "error": "Gagal mendaftarkan jemaat",
     "statusUpdated": "Pendaftaran diperbarui",
-    "statusError": "Gagal memperbarui pendaftaran"
+    "statusError": "Gagal memperbarui pendaftaran",
+    "noCoursesYet": "Belum ada kelas. Tambahkan kelas untuk mulai mendaftarkan jemaat.",
+    "manageCourses": "Kelola kelas"
   },
   "assessForm": {
     "title": "Penilaian kepemimpinan",

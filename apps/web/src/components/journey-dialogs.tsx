@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { CoursesDialog } from "@/components/courses-dialog"
+import { useAuth } from "@/lib/auth"
 import {
   Select,
   SelectContent,
@@ -130,6 +132,7 @@ export function MilestoneDialog({ memberId, memberName, trigger }: DialogProps) 
 export function EnrollDialog({ memberId, memberName, trigger }: DialogProps) {
   const { t } = useTranslation("journey")
   const enroll = useEnrollMember()
+  const { hasPermission } = useAuth()
   const { data: courses = [] } = useCourses()
   const [open, setOpen] = useState(false)
   const [courseId, setCourseId] = useState("")
@@ -163,7 +166,20 @@ export function EnrollDialog({ memberId, memberName, trigger }: DialogProps) {
         </DialogHeader>
         <div className="space-y-4 py-2">
           {courses.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{t("enrollForm.noCourses")}</p>
+            hasPermission("courses", "create") ? (
+              <div className="space-y-3">
+                <p className="text-muted-foreground text-sm">{t("enrollForm.noCoursesYet")}</p>
+                <CoursesDialog
+                  trigger={
+                    <Button variant="outline" size="sm">
+                      {t("enrollForm.manageCourses")}
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-sm">{t("enrollForm.noCourses")}</p>
+            )
           ) : (
             <>
               <div className="grid gap-2">
