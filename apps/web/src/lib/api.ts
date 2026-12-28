@@ -1,4 +1,5 @@
 import type { AuthResponse, CsrfResponse } from "@gembala/shared"
+import { localizeIssue, localizeMessage, type ApiIssue } from "./api-errors"
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"
 let accessToken: string | null = null
@@ -20,11 +21,11 @@ async function parse<T>(res: Response): Promise<T> {
     let message = res.statusText
     try {
       const data = await res.json()
-      message = typeof data.message === "string" ? data.message : Array.isArray(data.message) ? data.message.join(", ") : message
-      // nestjs-zod: { message: "Validation failed", errors: [{ message, path }] } — the issues are the useful part
+      message = typeof data.message === "string" ? localizeMessage(data.message) : Array.isArray(data.message) ? data.message.map(localizeMessage).join(", ") : message
+      // nestjs-zod: { message: "Validation failed", errors: [{ code, message, path, ... }] } — the issues are the useful part
       if (Array.isArray(data.errors)) {
-        const issues = [...new Set(data.errors.map((e: { message?: unknown }) => e?.message).filter((m: unknown): m is string => typeof m === "string" && m !== ""))]
-        if (issues.length) message = issues.join(", ")
+        const issues = [...new Set((data.errors as ApiIssue[]).filter((e) => e && typeof e === "object").map(localizeIssue))]
+        if (issues.length) message = issues.join(" · ")
       }
     } catch { /* non-JSON */ }
     throw new ApiError(res.status, message)

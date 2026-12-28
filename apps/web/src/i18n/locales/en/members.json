@@ -116,7 +116,8 @@
       "name": "Name",
       "status": "Status",
       "error": "Error"
-    }
+    },
+    "invalidRow": "Invalid row"
   },
   "pastoralNotes": {
     "title": "Pastoral notes",

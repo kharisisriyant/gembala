@@ -116,7 +116,8 @@
       "name": "Nama",
       "status": "Status",
       "error": "Kesalahan"
-    }
+    },
+    "invalidRow": "Baris tidak valid"
   },
   "pastoralNotes": {
     "title": "Catatan pastoral",

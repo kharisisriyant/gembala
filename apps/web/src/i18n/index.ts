@@ -52,6 +52,8 @@ import rosterEn from "./locales/en/roster.json"
 import rosterId from "./locales/id/roster.json"
 import notFoundEn from "./locales/en/not-found.json"
 import notFoundId from "./locales/id/not-found.json"
+import errorsEn from "./locales/en/errors.json"
+import errorsId from "./locales/id/errors.json"
 
 export const defaultNS = "common"
 
@@ -66,6 +68,7 @@ void i18n
         legal: legalEn,
         roster: rosterEn,
         "not-found": notFoundEn,
+        errors: errorsEn,
         google: googleEn,
         platformAi: platformAiEn,
         landing: landingEn,
@@ -93,6 +96,7 @@ void i18n
         legal: legalId,
         roster: rosterId,
         "not-found": notFoundId,
+        errors: errorsId,
         landing: landingId,
         dashboard: dashboardId,
         members: membersId,
