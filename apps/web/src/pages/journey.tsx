@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { TagList } from "@/components/tag"
 import { CoursesDialog } from "@/components/courses-dialog"
@@ -23,11 +24,15 @@ import { useJourneyStages, usePipeline } from "@/lib/queries"
 export function JourneyPage() {
   const { t } = useTranslation("journey")
   const { hasPermission } = useAuth()
-  const { data: stages = [] } = useJourneyStages()
+  const stagesQuery = useJourneyStages()
+  const { data: stages = [] } = stagesQuery
   const [stageId, setStageId] = useState("")
   useEffect(() => { if (!stageId && stages[0]) setStageId(stages[0].id) }, [stageId, stages])
   const stage = stages.find((s) => s.id === stageId)
-  const { data: rows = [], isLoading } = usePipeline(stageId || "00000000-0000-0000-0000-000000000000")
+  const pipeline = usePipeline(stageId)
+  const { data: rows = [] } = pipeline
+  const failed = [stagesQuery, pipeline].find((q) => q.isLoadingError)
+  const loaded = pipeline.isSuccess || (stagesQuery.isSuccess && stages.length === 0)
 
   const showCourse = stage?.rule === "course_completed"
   const showLeadership = stage?.rule === "leadership_ready"
@@ -95,7 +100,8 @@ export function JourneyPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && rows.length === 0 && (
+          {failed && <LoadError onRetry={failed.refetch} />}
+          {loaded && rows.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

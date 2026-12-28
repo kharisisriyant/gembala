@@ -3,7 +3,7 @@ import type { AuthResponse, CsrfResponse } from "@gembala/shared"
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"
 let accessToken: string | null = null
 let csrfToken: string | null = null
-let refreshPromise: Promise<boolean> | null = null
+let refreshPromise: Promise<AuthResponse | null> | null = null
 
 export function getToken(): string | null { return accessToken }
 export function setToken(token: string | null) { accessToken = token }
@@ -33,37 +33,36 @@ async function bootstrapCsrf(): Promise<boolean> {
   return true
 }
 
-async function refreshAccessToken(): Promise<boolean> {
-  if (refreshPromise) return refreshPromise
-  refreshPromise = (async () => {
-    if (!csrfToken && !(await bootstrapCsrf())) return false
-    const res = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-CSRF-Token": csrfToken ?? "", "Cache-Control": "no-store" } })
-    if (!res.ok) { clearToken(); return false }
-    const auth = await parse<AuthResponse>(res)
-    accessToken = auth.accessToken
-    return true
-  })().finally(() => { refreshPromise = null })
-  return refreshPromise
+const postRefresh = () => fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-CSRF-Token": csrfToken ?? "", "Cache-Control": "no-store" } })
+
+async function rotateSession(): Promise<AuthResponse | null> {
+  const cached = csrfToken !== null
+  if (!cached && !(await bootstrapCsrf())) return null
+  let res = await postRefresh()
+  // A session has one CSRF token at a time, so opening another tab invalidates the one cached here.
+  if (res.status === 401 && cached && (await bootstrapCsrf())) res = await postRefresh()
+  if (!res.ok) {
+    if (res.status === 401) clearToken() // the session is over; a 429 or 5xx is not a sign-out
+    return null
+  }
+  const auth = await parse<AuthResponse>(res)
+  accessToken = auth.accessToken
+  return auth
 }
 
-// Shared while in flight: two concurrent refreshes with one cookie look like a replayed
-// token to the API, which revokes the session (React's dev double-mount did exactly that).
-let restorePromise: Promise<AuthResponse | null> | null = null
+// Two refreshes with one cookie look like a replayed token to the API, which revokes the session.
+// The promise covers this tab (React's dev double-mount did exactly that); the lock covers other tabs.
 export function restoreSession(): Promise<AuthResponse | null> {
-  restorePromise ??= (async () => {
-    if (!csrfToken && !(await bootstrapCsrf())) return null
-    const res = await fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-CSRF-Token": csrfToken ?? "", "Cache-Control": "no-store" } })
-    if (!res.ok) { clearToken(); return null }
-    const auth = await parse<AuthResponse>(res); accessToken = auth.accessToken; return auth
-  })().finally(() => { restorePromise = null })
-  return restorePromise
+  refreshPromise ??= (async () => (navigator.locks ? await navigator.locks.request("gembala-refresh", rotateSession) : await rotateSession()))()
+    .finally(() => { refreshPromise = null })
+  return refreshPromise
 }
 
 export async function apiFetch<T>(path: string, opts: FetchOptions = {}): Promise<T> {
   const request = () => fetch(`${API_URL}${path}`, { method: opts.method ?? "GET", credentials: "include", headers: { ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) }, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined })
   let res = await request()
   if (res.status === 401 && !opts.skipRefresh && !path.startsWith("/auth/")) {
-    if (await refreshAccessToken()) res = await request()
+    if (await restoreSession()) res = await request()
   }
   return parse<T>(res)
 }

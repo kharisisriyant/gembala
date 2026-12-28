@@ -4,6 +4,7 @@
   "transform": { "^.+\\.(t|j)s$": ["ts-jest", {}] },
   "moduleFileExtensions": ["js", "json", "ts"],
   "moduleNameMapper": {
+    "^@nestjs/schedule$": "<rootDir>/test/stubs/schedule.ts",
     "^@gembala/shared$": "<rootDir>/../../packages/shared/src/index.ts",
     "^(\\.{1,2}/.*)\\.js$": "$1"
   },

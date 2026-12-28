@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common"
-import { and, eq, gt, inArray, isNull } from "drizzle-orm"
+import { and, eq, gt, inArray, isNull, lt } from "drizzle-orm"
 import { InjectDb, type Db, type Tx } from "../db/drizzle.module"
 import {
   invites,
@@ -15,12 +15,13 @@ import {
   rolePermissions,
   tags,
   users,
+  authRateLimits,
   authRefreshTokens,
   authSecurityEvents,
   authSessions,
-  authRateLimits,
   journeyStages,
 } from "../db/schema"
+import { consumeRateLimit } from "./rate-limit.repository"
 
 export type UserInsert = { email: string; name: string; passwordHash: string | null; googleSub?: string }
 export type RequestMetadata = { ipAddress?: string; userAgent?: string }
@@ -141,16 +142,17 @@ export class AuthRepository {
   }
 
   async consumeRateLimit(key: string, limit: number, windowMs: number, tx: Db | Tx = this.db): Promise<boolean> {
-    const now = new Date()
-    const [row] = await tx.select().from(authRateLimits).where(eq(authRateLimits.key, key))
-    if (!row || row.windowStartedAt.getTime() + windowMs <= now.getTime()) {
-      if (row) await tx.update(authRateLimits).set({ count: 1, windowStartedAt: now, updatedAt: now }).where(eq(authRateLimits.key, key))
-      else await tx.insert(authRateLimits).values({ key, count: 1, windowStartedAt: now, updatedAt: now })
-      return true
-    }
-    if (row.count >= limit) return false
-    await tx.update(authRateLimits).set({ count: row.count + 1, updatedAt: now }).where(eq(authRateLimits.key, key))
-    return true
+    return consumeRateLimit(tx, key, limit, windowMs)
+  }
+
+  // Sessions cascade to their refresh tokens. Revoked sessions stay until they
+  // expire, so a replayed token is still recognised. Security events are kept.
+  async purgeExpired(now: Date) {
+    const sessions = await this.db.delete(authSessions).where(lt(authSessions.expiresAt, now))
+    const resetTokens = await this.db.delete(passwordResetTokens).where(lt(passwordResetTokens.expiresAt, now))
+    // Every rate-limit window is a minute long, so a day-old row is finished.
+    const rateLimits = await this.db.delete(authRateLimits).where(lt(authRateLimits.windowStartedAt, new Date(now.getTime() - 86_400_000)))
+    return { sessions: sessions.rowCount ?? 0, resetTokens: resetTokens.rowCount ?? 0, rateLimits: rateLimits.rowCount ?? 0 }
   }
 
   async findUserById(id: string, tx: Db | Tx = this.db) {

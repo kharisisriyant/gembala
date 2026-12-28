@@ -9,6 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { MemberAvatar } from "@/components/member-avatar"
 import { Tag } from "@/components/tag"
@@ -24,7 +25,7 @@ export function SmallGroupsPage() {
   const { me, hasPermission } = useAuth()
   const canCreate = hasPermission("groups", "create")
   const canUpdate = hasPermission("groups", "update")
-  const { data: visibleGroups = [], isLoading } = useGroups()
+  const { data: visibleGroups = [], isSuccess, isLoadingError, refetch } = useGroups()
 
   return (
     <div>
@@ -122,7 +123,8 @@ export function SmallGroupsPage() {
         ))}
       </div>
 
-      {!isLoading && visibleGroups.length === 0 && (
+      {isLoadingError && <LoadError onRetry={refetch} />}
+      {isSuccess && visibleGroups.length === 0 && (
         <Card>
           <CardContent className="text-muted-foreground py-12 text-center">
             {t("smallGroups.empty")}

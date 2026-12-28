@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { AddEventDialog } from "@/components/add-event-dialog"
 import { EditEventDialog } from "@/components/edit-event-dialog"
@@ -31,7 +32,7 @@ export function EventsPage() {
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("events", "create")
   const canManage = hasPermission("events", "update") || hasPermission("events", "delete")
-  const { data: events = [], isLoading } = useEvents()
+  const { data: events = [], isSuccess, isLoadingError, refetch } = useEvents()
   const deleteEvent = useDeleteEvent()
 
   const remove = async (id: string, title: string) => {
@@ -116,7 +117,8 @@ export function EventsPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && events.length === 0 && (
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && events.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

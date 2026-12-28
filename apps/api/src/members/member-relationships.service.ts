@@ -97,7 +97,7 @@ export class MemberRelationshipsService {
     }
     // both ends must exist in this org and be visible to the caller's scope
     await this.members.detail(auth, memberId)
-    await this.members.detail(auth, input.relatedMemberId)
+    const related = await this.members.detail(auth, input.relatedMemberId)
 
     const canonical = canonicalPair(memberId, input.relatedMemberId, input.relationType)
     const existing = await this.relationships.findCanonical(
@@ -113,11 +113,9 @@ export class MemberRelationshipsService {
       relationType: input.relationType,
     })
 
-    const orgMembers = await this.members.orgMembersWithTags(auth.orgId)
-    const relatedMemberName = orgMembers.find((m) => m.id === input.relatedMemberId)!.name
     return {
       relatedMemberId: input.relatedMemberId,
-      relatedMemberName,
+      relatedMemberName: related.name,
       relationType: input.relationType,
       label: labelFromSubjectSide(input.relationType),
     }

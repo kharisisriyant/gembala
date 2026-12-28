@@ -29,6 +29,8 @@ pnpm dev:api                                # API on :3000
 pnpm dev:web                                # web on :5173
 
 pnpm --filter @gembala/api test             # unit tests (jest)
+pnpm --filter @gembala/api test:e2e         # e2e; drops and recreates gembala_test on :5433
+pnpm --filter @gembala/web --filter @gembala/shared test   # unit tests (vitest)
 cd apps/api && npx tsc --noEmit -p tsconfig.json   # API type-check
 ```
 

@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { MemberAvatar } from "@/components/member-avatar"
 import { Tag } from "@/components/tag"
@@ -52,15 +53,15 @@ function Stat({
 export function DashboardPage() {
   const { t } = useTranslation("dashboard")
   const { me } = useAuth()
-  const { data, isLoading } = useDashboard()
+  const { data, isLoadingError, refetch } = useDashboard()
 
   const firstName = me?.user.name.split(" ")[0] ?? ""
 
-  if (isLoading || !data) {
+  if (!data) {
     return (
       <div>
         <PageHeader title={t("welcome", { name: firstName })} subtitle={t("subtitle")} />
-        <p className="text-muted-foreground text-sm">{t("loading")}</p>
+        {isLoadingError ? <LoadError onRetry={refetch} /> : <p className="text-muted-foreground text-sm">{t("loading")}</p>}
       </div>
     )
   }

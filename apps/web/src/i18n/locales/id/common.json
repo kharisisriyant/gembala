@@ -59,6 +59,16 @@
     "deleting": "Menghapus…",
     "add": "Tambah",
     "close": "Tutup",
-    "notSpecified": "Tidak diisi"
+    "notSpecified": "Tidak diisi",
+    "loadMore": "Muat lebih banyak"
+  },
+  "loading": "Memuat…",
+  "errors": {
+    "load": "Data tidak dapat dimuat.",
+    "retry": "Coba lagi",
+    "crashTitle": "Terjadi kesalahan",
+    "crashBody": "Muat ulang halaman untuk melanjutkan. Jika terus terjadi, beri tahu admin Anda.",
+    "reload": "Muat ulang halaman",
+    "forbidden": "Anda tidak memiliki akses ke halaman ini."
   }
 }

@@ -30,6 +30,7 @@ import { DigestModule } from "./digest/digest.module"
 import { RemindersModule } from "./reminders/reminders.module"
 import { NotificationsModule } from "./notifications/notifications.module"
 import { GoogleModule } from "./google/google.module"
+import { HealthModule } from "./health/health.module"
 import { LlmModule } from "./llm/llm.module"
 import { ScheduleModule } from "@nestjs/schedule"
 
@@ -73,6 +74,7 @@ import { ScheduleModule } from "@nestjs/schedule"
     RemindersModule,
     GoogleModule,
     LlmModule,
+    HealthModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

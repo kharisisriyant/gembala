@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { Tag } from "@/components/tag"
 import { AddTagDialog } from "@/components/add-tag-dialog"
@@ -110,7 +111,7 @@ export function TagsPage() {
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("tags", "create")
   const canDelete = hasPermission("tags", "delete")
-  const { data: defs = [] } = useTags()
+  const { data: defs = [], isLoadingError, refetch } = useTags()
   const forest = buildForest(defs)
   const byName = new Map(defs.map((d) => [d.name, d]))
 
@@ -140,6 +141,7 @@ export function TagsPage() {
 
       <Card className="mt-6 py-2">
         <CardContent className="divide-y px-4">
+          {isLoadingError && <LoadError onRetry={refetch} />}
           {forest.map((node) => (
             <TagRow key={node.name} node={node} byName={byName} canCreate={canCreate} canDelete={canDelete} />
           ))}

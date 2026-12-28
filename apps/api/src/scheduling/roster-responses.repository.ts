@@ -2,7 +2,6 @@ import { Injectable } from "@nestjs/common"
 import { eq } from "drizzle-orm"
 import { InjectDb, type Db, type Tx } from "../db/drizzle.module"
 import {
-  authRateLimits,
   instanceTypes,
   members,
   organizations,
@@ -11,6 +10,7 @@ import {
   scheduleEvents,
   serviceInstances,
 } from "../db/schema"
+import { consumeRateLimit } from "../auth/rate-limit.repository"
 
 export type RosterResponsePatch = Partial<
   Pick<
@@ -50,19 +50,7 @@ export class RosterResponsesRepository {
     return row
   }
 
-  // Fixed-window counter in the table auth uses for its limits.
   async consumeRateLimit(key: string, limit: number, windowMs: number, tx: Db | Tx = this.db): Promise<boolean> {
-    const now = new Date()
-    const [row] = await tx.select().from(authRateLimits).where(eq(authRateLimits.key, key))
-    if (!row || row.windowStartedAt.getTime() + windowMs <= now.getTime()) {
-      await tx
-        .insert(authRateLimits)
-        .values({ key, count: 1, windowStartedAt: now, updatedAt: now })
-        .onConflictDoUpdate({ target: authRateLimits.key, set: { count: 1, windowStartedAt: now, updatedAt: now } })
-      return true
-    }
-    if (row.count >= limit) return false
-    await tx.update(authRateLimits).set({ count: row.count + 1, updatedAt: now }).where(eq(authRateLimits.key, key))
-    return true
+    return consumeRateLimit(tx, key, limit, windowMs)
   }
 }

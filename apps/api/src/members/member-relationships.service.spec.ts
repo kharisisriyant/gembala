@@ -63,7 +63,6 @@ describe("MemberRelationshipsService", () => {
     it("canonicalizes symmetric types with the smaller uuid as memberId", async () => {
       members.detail.mockResolvedValue({} as any)
       repo.findCanonical.mockResolvedValue(undefined as any)
-      members.orgMembersWithTags.mockResolvedValue([{ id: "aaa", name: "B" }] as any)
 
       await service.create(auth, "zzz", { relatedMemberId: "aaa", relationType: "spouse" } as any)
 
@@ -77,7 +76,6 @@ describe("MemberRelationshipsService", () => {
     it("does not canonicalize directional types", async () => {
       members.detail.mockResolvedValue({} as any)
       repo.findCanonical.mockResolvedValue(undefined as any)
-      members.orgMembersWithTags.mockResolvedValue([{ id: "aaa", name: "B" }] as any)
 
       await service.create(auth, "zzz", { relatedMemberId: "aaa", relationType: "parent_of" } as any)
 

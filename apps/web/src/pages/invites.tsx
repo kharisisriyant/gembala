@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { Tag, TagList } from "@/components/tag"
 import { useAuth } from "@/lib/auth"
@@ -146,7 +147,7 @@ function InviteDialog() {
 export function InvitesPage() {
   const { t } = useTranslation("invites")
   const { hasPermission, me } = useAuth()
-  const { data: invites = [], isLoading } = useInvites()
+  const { data: invites = [], isSuccess, isLoadingError, refetch } = useInvites()
   const revoke = useRevokeInvite()
 
   return (
@@ -209,7 +210,14 @@ export function InvitesPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!isLoading && invites.length === 0 && (
+            {isLoadingError && (
+              <TableRow>
+                <TableCell colSpan={6}>
+                  <LoadError onRetry={refetch} />
+                </TableCell>
+              </TableRow>
+            )}
+            {isSuccess && invites.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="text-muted-foreground py-10 text-center">
                   {t("empty")}

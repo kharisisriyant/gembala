@@ -21,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { MemberAvatar } from "@/components/member-avatar"
 import { Tag, TagList } from "@/components/tag"
@@ -44,15 +45,18 @@ const statusVariant: Record<
   moved: "muted",
 }
 
+const PAGE_SIZE = 50
+
 export function MembersPage() {
   const { t } = useTranslation("members")
   const { me, hasPermission } = useAuth()
   const canCreate = hasPermission("members", "create")
   const canUpdate = hasPermission("members", "update")
-  const { data: visibleMembers = [], isLoading } = useMembers()
+  const { data: visibleMembers = [], isSuccess, isLoadingError, refetch } = useMembers()
   const { data: groups = [] } = useGroups()
   const [query, setQuery] = useState("")
   const [activeTag, setActiveTag] = useState<string | null>(null)
+  const [shown, setShown] = useState(PAGE_SIZE)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const { data: selected } = useMember(selectedId)
 
@@ -157,7 +161,7 @@ export function MembersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((m) => (
+            {filtered.slice(0, shown).map((m) => (
               <TableRow
                 key={m.id}
                 className="cursor-pointer"
@@ -186,7 +190,14 @@ export function MembersPage() {
                 </TableCell>
               </TableRow>
             ))}
-            {!isLoading && filtered.length === 0 && (
+            {isLoadingError && (
+              <TableRow>
+                <TableCell colSpan={5}>
+                  <LoadError onRetry={refetch} />
+                </TableCell>
+              </TableRow>
+            )}
+            {isSuccess && filtered.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-muted-foreground py-10 text-center">
                   {t("table.empty")}
@@ -196,6 +207,14 @@ export function MembersPage() {
           </TableBody>
         </Table>
       </Card>
+
+      {filtered.length > shown && (
+        <div className="mt-4 flex justify-center">
+          <Button variant="outline" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+            {t("common:actions.loadMore")}
+          </Button>
+        </div>
+      )}
 
       <p className="text-muted-foreground mt-3 text-sm">
         {t("summary", { filtered: filtered.length, total: visibleMembers.length })}
