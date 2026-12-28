@@ -14,6 +14,7 @@ jest.mock("argon2")
 function makeRepo(): jest.Mocked<AuthRepository> {
   return {
     insertOrganizationInvite: jest.fn(),
+    upsertUserLocale: jest.fn(),
     consumeOrganizationInvite: jest.fn().mockResolvedValue({ id: "invite" }),
     findUserIdByEmail: jest.fn(),
     findUserByEmail: jest.fn(),
@@ -292,6 +293,13 @@ describe("AuthService", () => {
 
       expect(auth.updateUserName).toHaveBeenCalledWith("u1", "New")
       expect(me.user.name).toBe("New")
+    })
+  })
+
+  describe("updateLocale", () => {
+    it("saves the language to the user's settings", async () => {
+      await service.updateLocale("u1", "en")
+      expect(auth.upsertUserLocale).toHaveBeenCalledWith("u1", "en")
     })
   })
 

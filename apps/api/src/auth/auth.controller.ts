@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Query, Req, Res, UnauthorizedException } from "@nestjs/common"
+import { Body, Controller, Get, HttpCode, Patch, Post, Put, Query, Req, Res, UnauthorizedException } from "@nestjs/common"
 import { organizationInviteCreateSchema, type OrganizationInviteResponse, type AuthConfigResponse, type AuthResponse, type CsrfResponse, type MeResponse } from "@gembala/shared"
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiFoundResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse, ApiUnauthorizedResponse } from "@nestjs/swagger"
 import type { Request, Response } from "express"
@@ -8,7 +8,7 @@ import { CurrentAuth, Public, RequirePlatformAdmin } from "../authz/decorators"
 import type { AuthContext } from "../authz/auth-context"
 import { AuthService, type AuthenticatedSession } from "./auth.service"
 import { clearStateCookie, readStateCookie, setStateCookie } from "../google/state-cookie"
-import { AcceptInviteDto, ChangePasswordDto, ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto, UpdateProfileDto } from "./dto"
+import { AcceptInviteDto, ChangePasswordDto, ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto, UpdateLocaleDto, UpdateProfileDto } from "./dto"
 
 class OrganizationInviteCreateDto extends createZodDto(organizationInviteCreateSchema) {}
 type AuthRequest = Request & { auth?: AuthContext; authSessionId?: string }
@@ -121,6 +121,12 @@ export class AuthController {
   @ApiOkResponse({ type: MeResponseDto })
   @Patch("profile")
   updateProfile(@CurrentAuth() auth: AuthContext, @Body() dto: UpdateProfileDto): Promise<MeResponse> { return this.auth.updateProfile(auth, dto) }
+
+  @ApiOperation({ summary: "Save the current user's language for the UI, notifications and emails" })
+  @ApiNoContentResponse({ description: "Language saved" })
+  @HttpCode(204)
+  @Put("locale")
+  async updateLocale(@CurrentAuth() auth: AuthContext, @Body() dto: UpdateLocaleDto): Promise<void> { await this.auth.updateLocale(auth.userId, dto.locale) }
 
   @ApiOperation({ summary: "Change the current user's password and revoke all sessions" })
   @ApiNoContentResponse({ description: "Password changed and all sessions revoked" })

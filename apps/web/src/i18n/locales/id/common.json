@@ -48,7 +48,8 @@
     "toggle": "Ganti tema"
   },
   "language": {
-    "toggle": "Ganti bahasa"
+    "toggle": "Ganti bahasa",
+    "saveFailed": "Gagal menyimpan preferensi bahasa"
   },
   "actions": {
     "cancel": "Batal",

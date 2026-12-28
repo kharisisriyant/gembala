@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, UnauthorizedException } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { JwtService } from "@nestjs/jwt"
-import type { AcceptInviteInput, AuthConfigResponse, AuthResponse, ChangePasswordInput, LoginInput, MeResponse, RegisterInput, OrganizationInviteCreateInput, OrganizationInviteResponse, ResetPasswordInput, UpdateProfileInput } from "@gembala/shared"
+import type { AcceptInviteInput, AuthConfigResponse, AuthResponse, ChangePasswordInput, Locale, LoginInput, MeResponse, RegisterInput, OrganizationInviteCreateInput, OrganizationInviteResponse, ResetPasswordInput, UpdateProfileInput } from "@gembala/shared"
 import * as argon2 from "argon2"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { InjectDb, type Db } from "../db/drizzle.module"
@@ -122,6 +122,8 @@ export class AuthService {
   async logout(userId: string, sessionId: string, metadata: RequestMetadata = {}) { await this.db.transaction(async (tx) => { await this.auth.revokeSession(sessionId, "logout", tx); await this.auth.recordSecurityEvent({ type: "logout", userId, sessionId, ...metadata }, tx) }) }
   async logoutAll(userId: string, metadata: RequestMetadata = {}) { await this.db.transaction(async (tx) => { await this.auth.revokeSessionsForUser(userId, "logout_all", tx); await this.auth.recordSecurityEvent({ type: "logout_all", userId, ...metadata }, tx) }) }
   async updateProfile(auth: AuthContext, input: UpdateProfileInput): Promise<MeResponse> { await this.auth.updateUserName(auth.userId, input.name); return this.meFromContext({ ...auth, userName: input.name }) }
+
+  async updateLocale(userId: string, locale: Locale): Promise<void> { await this.auth.upsertUserLocale(userId, locale) }
 
   async changePassword(userId: string, input: ChangePasswordInput, metadata: RequestMetadata = {}): Promise<void> {
     const user = await this.auth.findUserById(userId); if (!user) throw new UnauthorizedException("user no longer exists")

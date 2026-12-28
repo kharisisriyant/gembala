@@ -14,6 +14,7 @@ import {
   roles,
   rolePermissions,
   tags,
+  userSettings,
   users,
   authRefreshTokens,
   authSecurityEvents,
@@ -160,6 +161,13 @@ export class AuthRepository {
 
   async updateUserName(userId: string, name: string, tx: Db | Tx = this.db) {
     await tx.update(users).set({ name }).where(eq(users.id, userId))
+  }
+
+  async upsertUserLocale(userId: string, locale: "en" | "id", tx: Db | Tx = this.db) {
+    await tx
+      .insert(userSettings)
+      .values({ userId, locale })
+      .onConflictDoUpdate({ target: userSettings.userId, set: { locale, updatedAt: new Date() } })
   }
 
   async insertOrganization(name: string, tx: Db | Tx = this.db) {

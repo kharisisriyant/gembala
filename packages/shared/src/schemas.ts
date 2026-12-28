@@ -105,6 +105,16 @@ export const updateProfileSchema = z.object({
 })
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
 
+// UI and email language. Stored in user_settings.locale; drives notifications,
+// digest and transactional emails.
+export const localeSchema = z.enum(["en", "id"])
+export type Locale = z.infer<typeof localeSchema>
+
+export const updateLocaleSchema = z.object({
+  locale: localeSchema,
+})
+export type UpdateLocaleInput = z.infer<typeof updateLocaleSchema>
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: password,

@@ -25,6 +25,7 @@ import type {
   NotificationUnreadCountResponse,
   ChangePasswordInput,
   MeResponse,
+  UpdateLocaleInput,
   UpdateProfileInput,
   AttendanceHeatmapResponse,
   CareRequestAssigneeResponse,
@@ -870,6 +871,16 @@ export function useUpdateProfile() {
     mutationFn: (input: UpdateProfileInput) =>
       apiFetch<MeResponse>("/auth/profile", { method: "PATCH", body: input }),
     onSuccess: (me) => qc.setQueryData(["me"], me),
+  })
+}
+
+export function useUpdateLocale() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: UpdateLocaleInput) =>
+      apiFetch<void>("/auth/locale", { method: "PUT", body: input }),
+    // the digest preferences form shows the same stored language
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["digest", "preferences"] }),
   })
 }
 

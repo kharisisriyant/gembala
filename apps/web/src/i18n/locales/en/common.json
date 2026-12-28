@@ -48,7 +48,8 @@
     "toggle": "Toggle theme"
   },
   "language": {
-    "toggle": "Switch language"
+    "toggle": "Switch language",
+    "saveFailed": "Couldn't save your language preference"
   },
   "actions": {
     "cancel": "Cancel",
