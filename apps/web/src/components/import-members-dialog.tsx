@@ -225,7 +225,10 @@ export function ImportMembersDialog({ trigger }: { trigger: React.ReactNode }) {
                       <TableBody>
                         {result.errors.map((e) => (
                           <TableRow key={e.row}>
-                            <TableCell className="text-muted-foreground">{e.row + 2}</TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {/* e.row indexes the submitted (valid) rows, not the file */}
+                              {validRows[e.row]?.rowNum ?? e.row + 2}
+                            </TableCell>
                             <TableCell>{e.name || "—"}</TableCell>
                             <TableCell className="text-destructive">{e.message}</TableCell>
                           </TableRow>
