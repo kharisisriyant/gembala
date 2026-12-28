@@ -5,6 +5,9 @@ export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/ap
 let accessToken: string | null = null
 let csrfToken: string | null = null
 
+// Before cookie sessions (1805f42) the access token lived in localStorage; drop any leftover copy.
+try { localStorage.removeItem("gembala.token") } catch { /* storage unavailable */ }
+
 export function getToken(): string | null { return accessToken }
 export function setToken(token: string | null) { accessToken = token }
 export function clearToken() { accessToken = null; csrfToken = null }
