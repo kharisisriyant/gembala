@@ -18,6 +18,10 @@ function weekLabel(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 }
 
+function monthLabel(iso: string): string {
+  return new Date(iso + "T00:00:00").toLocaleDateString(dateLocale(), { month: "short" })
+}
+
 export function AttendanceHeatmap() {
   const { t } = useTranslation("groups")
   const { data, isLoading } = useAttendanceHeatmap()
@@ -39,13 +43,10 @@ export function AttendanceHeatmap() {
             }}
           >
             <div />
-            {data.weeks.map((w) => (
-              <div
-                key={w.start}
-                className="text-muted-foreground flex items-end justify-center pb-1 text-[8px] font-medium whitespace-nowrap"
-                style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
-              >
-                {weekLabel(w.start)}
+            {/* Month name on the first week of each month; exact weeks are in the cell tooltips. */}
+            {data.weeks.map((w, i) => (
+              <div key={w.start} className="text-muted-foreground overflow-visible pb-1 text-[10px] font-medium whitespace-nowrap">
+                {i === 0 || w.start.slice(0, 7) !== data.weeks[i - 1].start.slice(0, 7) ? monthLabel(w.start) : ""}
               </div>
             ))}
 
