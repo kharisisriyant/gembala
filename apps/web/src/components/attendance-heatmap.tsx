@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAttendanceHeatmap } from "@/lib/queries"
+import { dateLocale } from "@/lib/helpers"
 
 function cellClass(rate: number | null): string {
   if (rate === null) return "bg-muted/30"
@@ -14,7 +15,7 @@ function cellClass(rate: number | null): string {
 }
 
 function weekLabel(iso: string): string {
-  return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+  return new Date(iso + "T00:00:00").toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 }
 
 export function AttendanceHeatmap() {
