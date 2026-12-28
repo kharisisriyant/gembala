@@ -14,6 +14,8 @@ export const envSchema = z.object({
   AUTH_LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   AUTH_PASSWORD_RATE_LIMIT: z.coerce.number().int().positive().default(5),
   PORT: z.coerce.number().default(3000),
+  // How many reverse proxies sit in front of the API. 0 = reached directly. Too high lets clients forge their IP.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
   WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
   RESEND_FROM_EMAIL: z.string().email().default("onboarding@resend.dev"),
@@ -27,8 +29,8 @@ export const envSchema = z.object({
   NOTIFICATION_LINK_SECRET: z.string().min(32).optional(),
   REDIS_URL: z.string().url().optional(),
   NOTIFICATIONS_WORKERS: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
-  // Encrypts AI provider API keys at rest. docker compose passes unset vars as "", so treat that as unset.
-  AI_KEYS_ENCRYPTION_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(32).optional()),
+  // Encrypts AI provider API keys at rest.
+  AI_KEYS_ENCRYPTION_KEY: z.string().min(32).optional(),
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   GOOGLE_TOKEN_ENCRYPTION_KEY: z.string().min(32).optional(),
@@ -36,7 +38,9 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>
 
-export function validateEnv(config: Record<string, unknown>): Env {
+export function validateEnv(raw: Record<string, unknown>): Env {
+  // docker compose passes unset vars as "", so treat an empty value as unset everywhere.
+  const config = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== ""))
   // Keep local deployments running through one configuration migration; new
   // deployments must use JWT_SIGNING_KEYS so keys can be rotated with `kid`.
   const legacySecret = typeof config.JWT_SECRET === "string" ? config.JWT_SECRET : undefined

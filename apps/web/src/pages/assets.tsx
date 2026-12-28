@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { AddAssetDialog } from "@/components/add-asset-dialog"
 import { EditAssetDialog } from "@/components/edit-asset-dialog"
@@ -31,7 +32,7 @@ export function AssetsPage() {
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("assets", "create")
   const canManage = hasPermission("assets", "update") || hasPermission("assets", "delete")
-  const { data: assets = [], isLoading } = useAssets()
+  const { data: assets = [], isSuccess, isLoadingError, refetch } = useAssets()
   const deleteAsset = useDeleteAsset()
 
   const remove = async (id: string, name: string) => {
@@ -106,7 +107,8 @@ export function AssetsPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && assets.length === 0 && (
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && assets.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

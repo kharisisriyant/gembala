@@ -986,6 +986,7 @@ export function usePipeline(stage: string) {
   return useQuery({
     queryKey: ["journey", "pipeline", stage],
     queryFn: () => apiFetch<PipelineRowResponse[]>(`/journey/pipeline?${params.toString()}`),
+    enabled: Boolean(stage),
   })
 }
 

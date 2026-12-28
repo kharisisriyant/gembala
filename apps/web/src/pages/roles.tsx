@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { RoleFormDialog } from "@/components/role-form-dialog"
 import { useDeleteRole, useRoles } from "@/lib/queries"
@@ -26,7 +27,7 @@ import { useDeleteRole, useRoles } from "@/lib/queries"
 export function RolesPage() {
   const { t } = useTranslation("roles")
   const [confirm, confirmDialog] = useConfirm()
-  const { data: roles = [], isLoading } = useRoles()
+  const { data: roles = [], isSuccess, isLoadingError, refetch } = useRoles()
   const deleteRole = useDeleteRole()
 
   const remove = async (id: string, name: string) => {
@@ -106,7 +107,8 @@ export function RolesPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && roles.length === 0 && (
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && roles.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

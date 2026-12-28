@@ -10,7 +10,28 @@ import { InjectDb, type Db } from "../db/drizzle.module"
 import { ScopeService } from "../authz/scope.service"
 import type { AuthContext } from "../authz/auth-context"
 import { TagsService } from "../tags/tags.service"
-import { MembersRepository, type MemberPatch } from "./members.repository"
+import { MembersRepository, type MemberPatch, type MemberRow } from "./members.repository"
+
+function toResponse(row: MemberRow, tags: string[]): MemberResponse {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    status: row.status,
+    joinedAt: row.joinedAt,
+    dateOfBirth: row.dateOfBirth,
+    gender: row.gender,
+    maritalStatus: row.maritalStatus,
+    address: row.address,
+    occupation: row.occupation,
+    notes: row.notes,
+    photoUrl: row.photoUrl,
+    baptismStatus: row.baptismStatus,
+    baptismDate: row.baptismDate,
+    tags: [...tags].sort(),
+  }
+}
 
 @Injectable()
 export class MembersService {
@@ -21,8 +42,8 @@ export class MembersService {
     private readonly tags: TagsService,
   ) {}
 
-  // All org members with their tag names attached — every read path builds on
-  // this and then applies the caller's scope filter in memory (org sizes are
+  // All org members with their tag names attached — list reads build on this and
+  // then applies the caller's scope filter in memory (org sizes are
   // small; this matches the prototype's semantics exactly).
   async orgMembersWithTags(orgId: string): Promise<MemberResponse[]> {
     const memberRows = await this.members.listByOrg(orgId)
@@ -35,24 +56,7 @@ export class MembersService {
       tagsByMember.set(r.memberId, list)
     }
 
-    return memberRows.map((m) => ({
-      id: m.id,
-      name: m.name,
-      email: m.email,
-      phone: m.phone,
-      status: m.status,
-      joinedAt: m.joinedAt,
-      dateOfBirth: m.dateOfBirth,
-      gender: m.gender,
-      maritalStatus: m.maritalStatus,
-      address: m.address,
-      occupation: m.occupation,
-      notes: m.notes,
-      photoUrl: m.photoUrl,
-      baptismStatus: m.baptismStatus,
-      baptismDate: m.baptismDate,
-      tags: (tagsByMember.get(m.id) ?? []).sort(),
-    }))
+    return memberRows.map((m) => toResponse(m, tagsByMember.get(m.id) ?? []))
   }
 
   async list(auth: AuthContext, search?: string, tag?: string): Promise<MemberResponse[]> {
@@ -74,16 +78,16 @@ export class MembersService {
 
   async detail(auth: AuthContext, id: string): Promise<MemberDetailResponse> {
     const scope = await this.scope.expandedScope(auth)
-    const all = await this.orgMembersWithTags(auth.orgId)
-    const member = all.find((m) => m.id === id)
+    const row = await this.members.findById(auth.orgId, id)
+    const tagNames = row ? await this.members.tagNamesByMemberId(id) : []
     // 404 both for unknown ids and out-of-scope members (don't leak existence)
-    if (!member || !this.scope.memberVisible(scope, member.tags)) {
+    if (!row || !this.scope.memberVisible(scope, tagNames)) {
       throw new NotFoundException("member not found")
     }
 
     const groupRows = await this.members.groupsByMemberId(id)
 
-    return { ...member, groups: groupRows }
+    return { ...toResponse(row, tagNames), groups: groupRows }
   }
 
   async create(auth: AuthContext, input: MemberCreateInput): Promise<MemberResponse> {
@@ -120,24 +124,7 @@ export class MembersService {
       return row
     })
 
-    return {
-      id: created.id,
-      name: created.name,
-      email: created.email,
-      phone: created.phone,
-      status: created.status,
-      joinedAt: created.joinedAt,
-      dateOfBirth: created.dateOfBirth,
-      gender: created.gender,
-      maritalStatus: created.maritalStatus,
-      address: created.address,
-      occupation: created.occupation,
-      notes: created.notes,
-      photoUrl: created.photoUrl,
-      baptismStatus: created.baptismStatus,
-      baptismDate: created.baptismDate,
-      tags: [...input.tags].sort(),
-    }
+    return toResponse(created, input.tags)
   }
 
   // Best-effort bulk create for CSV import: each row is independent, so one

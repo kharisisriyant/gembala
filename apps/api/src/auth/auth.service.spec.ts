@@ -49,6 +49,7 @@ function makeRepo(): jest.Mocked<AuthRepository> {
     rotateRefreshToken: jest.fn(),
     touchSession: jest.fn(),
     updateSessionCsrfTokenHash: jest.fn(),
+    purgeExpired: jest.fn(),
   } as unknown as jest.Mocked<AuthRepository>
 }
 

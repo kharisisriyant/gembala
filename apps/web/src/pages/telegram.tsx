@@ -4,13 +4,14 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { useTelegramLink, useUnlinkTelegram } from "@/lib/queries"
 import { dateLocale } from "@/lib/helpers"
 
 export function TelegramPage() {
   const { t } = useTranslation("notifications")
-  const { data, isLoading } = useTelegramLink()
+  const { data, isLoadingError, refetch } = useTelegramLink()
   const unlink = useUnlinkTelegram()
 
   return (
@@ -29,7 +30,9 @@ export function TelegramPage() {
         </div>
 
         <div className="mt-5">
-          {isLoading || !data ? (
+          {isLoadingError ? (
+            <LoadError onRetry={refetch} />
+          ) : !data ? (
             <p className="text-muted-foreground text-sm">{t("telegramPage.loading")}</p>
           ) : data.linked ? (
             <div>

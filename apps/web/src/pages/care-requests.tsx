@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { CareRequestDialog } from "@/components/care-request-dialog"
 import { CareRequestActions } from "@/components/care-request-actions"
@@ -38,7 +39,7 @@ export function CareRequestsPage() {
   const [status, setStatus] = useState<CareRequestStatus | typeof ALL>("open")
   const [type, setType] = useState<CareRequestType | typeof ALL>(ALL)
   const [owner, setOwner] = useState<typeof ALL | "me" | "overdue">(ALL)
-  const { data: requests = [], isLoading } = useCareRequests({
+  const { data: requests = [], isSuccess, isLoadingError, refetch } = useCareRequests({
     status: status === ALL ? undefined : status,
     type: type === ALL ? undefined : type,
     assignedToUserId: owner === "me" ? "me" : undefined,
@@ -147,7 +148,8 @@ export function CareRequestsPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && requests.length === 0 && (
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && requests.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

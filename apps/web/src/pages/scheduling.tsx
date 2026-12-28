@@ -20,6 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { ScheduleEventFormDialog } from "@/components/scheduling/schedule-event-form-dialog"
 import { AddInstanceDialog } from "@/components/scheduling/add-instance-dialog"
@@ -34,7 +35,7 @@ export function SchedulingPage() {
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("scheduling", "create")
   const canManage = hasPermission("scheduling", "update") || hasPermission("scheduling", "delete")
-  const { data: events = [], isLoading } = useScheduleEvents()
+  const { data: events = [], isSuccess, isLoadingError, refetch } = useScheduleEvents()
   const { data: roleTemplates = [] } = useRoleTemplates()
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null)
   const deleteEvent = useDeleteScheduleEvent()
@@ -175,7 +176,8 @@ export function SchedulingPage() {
             </CardContent>
           </Card>
         ))}
-        {!isLoading && events.length === 0 && (
+        {isLoadingError && <LoadError onRetry={refetch} />}
+        {isSuccess && events.length === 0 && (
           <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
         )}
       </div>

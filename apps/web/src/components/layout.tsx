@@ -1,10 +1,13 @@
-import { Outlet } from "react-router-dom"
+import { Suspense } from "react"
+import { Outlet, useLocation } from "react-router-dom"
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
+import { ErrorBoundary } from "@/components/error-boundary"
+import { PageLoading } from "@/components/page-loading"
 import { AppSidebar } from "@/components/app-sidebar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { LanguageToggle } from "@/components/language-toggle"
@@ -12,6 +15,7 @@ import { NotificationBell } from "@/components/notification-bell"
 import { ScopeBanner } from "@/components/scope-banner"
 
 export function Layout() {
+  const { pathname } = useLocation()
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -27,7 +31,11 @@ export function Layout() {
           </div>
         </header>
         <main className="min-w-0 flex-1 p-4 md:p-6">
-          <Outlet />
+          <ErrorBoundary key={pathname}>
+            <Suspense fallback={<PageLoading className="h-64" />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </SidebarInset>
     </SidebarProvider>

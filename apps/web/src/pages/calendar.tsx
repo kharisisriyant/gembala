@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { Agenda } from "@/components/calendar/agenda"
 import { MonthGrid } from "@/components/calendar/month-grid"
@@ -40,7 +41,7 @@ export function CalendarPage() {
   const { t } = useTranslation("calendar")
   const { hasPermission } = useAuth()
   const fmt = useCalendarFormat()
-  const { data: events = [] } = useEvents()
+  const { data: events = [], isLoadingError, refetch } = useEvents()
   const { data: rooms = [] } = useRooms()
   const { data: assets = [] } = useAssets()
   const { data: bookings = [] } = useBookings()
@@ -138,6 +139,8 @@ export function CalendarPage() {
           </TabsList>
         </Tabs>
       </div>
+
+      {isLoadingError && <LoadError onRetry={refetch} />}
 
       {view === "resources" && (
         <Tabs value={usageFilter} onValueChange={(v) => setUsageFilter(v as UsageFilter)} className="mb-4">

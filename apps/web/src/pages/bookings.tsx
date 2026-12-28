@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { AddBookingDialog } from "@/components/add-booking-dialog"
 import { useAuth } from "@/lib/auth"
@@ -26,7 +27,7 @@ export function BookingsPage() {
   const canCreate = hasPermission("bookings", "create")
   const canUpdate = hasPermission("bookings", "update")
   const canDelete = hasPermission("bookings", "delete")
-  const { data: bookings = [], isLoading } = useBookings()
+  const { data: bookings = [], isSuccess, isLoadingError, refetch } = useBookings()
   const updateBooking = useUpdateBooking()
   const deleteBooking = useDeleteBooking()
   const [type, setType] = useState<TypeFilter>("all")
@@ -137,7 +138,8 @@ export function BookingsPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && rows.length === 0 && <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>}
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && rows.length === 0 && <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>}
         </CardContent>
       </Card>
     </div>

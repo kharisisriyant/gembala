@@ -1,15 +1,15 @@
 # Deploying gembala
 
-Two deployable images (`apps/api/Dockerfile`, `apps/web/Dockerfile`) plus a
-Postgres database. Both Dockerfiles build from the **monorepo root** as
+Two deployable images (`apps/api/Dockerfile`, `apps/web/Dockerfile`) plus
+Postgres and Redis. Both Dockerfiles build from the **monorepo root** as
 context (they need the workspace lockfile and `packages/shared`).
 
 ## Images
 
 | Image | Base | Exposes | Notes |
 |---|---|---|---|
-| `gembala-api` | `node:20-alpine` | 3000 | NestJS, runs `node dist/main.js` |
-| `gembala-api` (`--target migrate`) | `node:20-alpine` | — | runs `drizzle-kit migrate`, exits |
+| `gembala-api` | `node:22-alpine` | 3000 | NestJS, runs `node dist/main.js`; `GET /api/health` answers 503 when Postgres is unreachable |
+| `gembala-api` (`--target migrate`) | `node:22-alpine` | — | runs `drizzle-kit migrate`, exits |
 | `gembala-web` | `nginx:1.27-alpine` | 80 | static Vite build, SPA fallback |
 
 `apps/web`'s API URL (`VITE_API_URL`) is baked into the JS bundle at **build
@@ -23,9 +23,11 @@ environment that points at a different API host (staging vs production).
 | Var | Example |
 |---|---|
 | `DATABASE_URL` | `postgres://gembala:***@db-host:5432/gembala` |
-| `JWT_SECRET` | long random string, unique per environment |
-| `JWT_EXPIRES_IN` | `7d` |
+| `JWT_SIGNING_KEYS` | `default:<openssl rand -hex 32>`; comma-separated `kid:secret` pairs, unique per environment. The legacy single `JWT_SECRET` still works, but the API refuses to boot with neither |
+| `JWT_ACTIVE_KID` | `default`; the key that signs new tokens. To rotate, add a new pair, switch this to it, and drop the old pair once its access tokens have expired (15 minutes) |
 | `PORT` | `3000` |
+| `TRUST_PROXY_HOPS` | number of reverse proxies in front of the API: `1` behind a single TLS proxy (the compose default), `0` if clients connect directly. Too low and all users share one rate limit; too high and clients can fake their IP |
+| `PLATFORM_ADMIN_EMAILS` | comma-separated; organization admins who may invite new organizations and manage AI providers. Empty = nobody can |
 | `WEB_ORIGIN` | `https://app.staging.gembala.dev` (CORS allow-list, exact match) |
 | `RESEND_API_KEY` | `re_...` API key from Resend |
 | `RESEND_FROM_EMAIL` | `noreply@example.com` — address at a Resend-verified domain |
@@ -34,6 +36,8 @@ environment that points at a different API host (staging vs production).
 | `API_PUBLIC_URL` | `https://api.staging.gembala.dev/api`, target for one-click unsubscribe |
 | `RESEND_WEBHOOK_SECRET` | `whsec_...` from the Resend webhook for `POST /api/webhooks/resend` (events: delivered, bounced, complained) |
 | `TELEGRAM_WEBHOOK_SECRET` | letters, digits, `_` and `-` only. Registered with Telegram as `secret_token`; the webhook (`POST /api/telegram/webhook`) rejects requests without the matching `X-Telegram-Bot-Api-Secret-Token` header |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_URL` | optional Telegram bot; the URL is `https://<api>/api/telegram/webhook` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_ENCRYPTION_KEY` | optional Google sign-in and calendar sync; set all three or none (redirect URIs: `apps/api/.env.example`) |
 | `REDIS_URL` | `redis://redis:6379` (compose service by default; managed Redis works by changing this only) |
 | `NOTIFICATIONS_WORKERS` | `true` to run the notification relay and workers in this process |
 | `AI_KEYS_ENCRYPTION_KEY` | 32+ random chars; encrypts AI provider API keys at rest. Providers, models and the fallback order are then managed by platform admins at `/platform/ai`. Unset = the Telegram assistant replies "not configured yet". Changing it makes stored keys unreadable: re-enter them on that page |
@@ -52,27 +56,30 @@ your platform's secrets manager, etc).
 
 Good for staging or a small production VM.
 
-```bash
-export POSTGRES_PASSWORD=...          # or put these in a .env file
-export DATABASE_URL=postgres://gembala:$POSTGRES_PASSWORD@db:5432/gembala
-export JWT_SECRET=$(openssl rand -hex 32)
-export WEB_ORIGIN=https://app.example.com
-export RESEND_API_KEY=re_...
-export RESEND_FROM_EMAIL=noreply@app.example.com
-export VITE_API_URL=https://api.example.com/api
+The compose file runs the API, the web app and Redis. **Postgres is not
+included**: use a managed database, or one on the host through
+`host.docker.internal`.
 
-docker compose -f docker-compose.prod.yml build
-docker compose -f docker-compose.prod.yml up -d db
-docker compose -f docker-compose.prod.yml run --rm migrate
-docker compose -f docker-compose.prod.yml up -d api web
+```bash
+cp .env.example .env      # fill in the required values
+docker compose -f docker-compose.prod.yml up -d --build
+curl http://localhost:4000/api/health      # {"status":"ok"}
 ```
 
-`migrate` runs once and exits; `api` waits on it via
-`depends_on: service_completed_successfully`, so re-running
-`docker compose up -d` on a later deploy re-applies migrations before the
-api container is (re)started. Put a reverse proxy (Caddy/Traefik/nginx) in
-front of `web:8080` and `api:3000` for TLS and to route
-`api.example.com` → api, everything else → web.
+`migrate` runs once and exits, and `api` waits for it to succeed, so running
+the same `up` command for a later deploy applies new migrations before the API
+restarts.
+
+Put a reverse proxy (Caddy/Traefik/nginx) in front for TLS:
+
+| Host | Forward to |
+|---|---|
+| `api.example.com` | port `4000` |
+| `app.example.com` | port `4001` |
+
+It must set `X-Forwarded-For`, and should send `Strict-Transport-Security` for
+the web app (the API sends its own). Docker publishes 4000 and 4001 on every
+interface, so firewall them: a client that bypasses the proxy can fake its IP.
 
 ## Option B — separate registry + host (typical staging/production split)
 
@@ -106,13 +113,12 @@ front of `web:8080` and `api:3000` for TLS and to route
 3. **Roll out** `api` and `web` on your platform of choice (ECS, Cloud Run,
    Fly.io, Kubernetes, a plain VM with `docker run`/systemd). Point each at
    the env vars table above. Managed Postgres (RDS, Cloud SQL, Neon, etc.)
-   is recommended over the `db` service in `docker-compose.prod.yml`, which
-   is a minimal example, not a production database setup — no backups, no
-   HA.
+   is recommended. Use `GET /api/health` as the health check.
 
 ## First deploy checklist
 
-- [ ] `JWT_SECRET` set, unique per environment, not reused from dev
+- [ ] `JWT_SIGNING_KEYS` set, unique per environment, not reused from dev
+- [ ] `TRUST_PROXY_HOPS` matches the number of proxies in front of the API
 - [ ] `WEB_ORIGIN` matches the exact web origin (CORS is exact-match, not wildcard)
 - [ ] Resend sender domain verified; `RESEND_API_KEY` and `RESEND_FROM_EMAIL` configured
 - [ ] Email deliverability (EM-2; the API refuses to boot in production from `@resend.dev`): the sending domain passes SPF, DKIM and DMARC. Check with
@@ -128,6 +134,8 @@ front of `web:8080` and `api:3000` for TLS and to route
 - [ ] TLS terminated in front of both `api` and `web` (reverse proxy or platform LB)
 - [ ] Resend is configured in production; without `RESEND_API_KEY`, mail is
       logged to the API console for local development
+
+The interactive API docs (`/api/docs`) are not served in production.
 
 ## Rolling back
 

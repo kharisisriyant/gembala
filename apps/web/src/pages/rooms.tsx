@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { AddRoomDialog } from "@/components/add-room-dialog"
 import { EditRoomDialog } from "@/components/edit-room-dialog"
@@ -31,7 +32,7 @@ export function RoomsPage() {
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("rooms", "create")
   const canManage = hasPermission("rooms", "update") || hasPermission("rooms", "delete")
-  const { data: rooms = [], isLoading } = useRooms()
+  const { data: rooms = [], isSuccess, isLoadingError, refetch } = useRooms()
   const deleteRoom = useDeleteRoom()
 
   const remove = async (id: string, name: string) => {
@@ -114,7 +115,8 @@ export function RoomsPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && rooms.length === 0 && (
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && rooms.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

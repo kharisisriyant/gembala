@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { AddEventDialog } from "@/components/add-event-dialog"
 import { EditEventDialog } from "@/components/edit-event-dialog"
@@ -34,7 +35,7 @@ export function EventsPage() {
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("events", "create")
   const canManage = hasPermission("events", "update") || hasPermission("events", "delete")
-  const { data: events = [], isLoading } = useEvents()
+  const { data: events = [], isSuccess, isLoadingError, refetch } = useEvents()
   // Upcoming first (soonest on top), then past events (most recent on top) under a divider.
   const now = Date.now()
   const upcoming = events.filter((e) => Date.parse(e.endAt) >= now).sort((a, b) => a.startAt.localeCompare(b.startAt))
@@ -134,7 +135,8 @@ export function EventsPage() {
               ))}
             </TableBody>
           </Table>
-          {!isLoading && events.length === 0 && (
+          {isLoadingError && <LoadError onRetry={refetch} />}
+          {isSuccess && events.length === 0 && (
             <div className="text-muted-foreground py-12 text-center">{t("empty")}</div>
           )}
         </CardContent>

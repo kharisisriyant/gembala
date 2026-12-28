@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import {
   useConnectGoogleCalendar,
@@ -19,7 +20,7 @@ import {
 
 export function GoogleCalendarPage() {
   const { t, i18n } = useTranslation(["google", "common"])
-  const { data, isLoading } = useGoogleCalendar()
+  const { data, isLoadingError, refetch } = useGoogleCalendar()
   const connect = useConnectGoogleCalendar()
   const update = useUpdateGoogleCalendar()
   const sync = useSyncGoogleCalendar()
@@ -84,7 +85,9 @@ export function GoogleCalendarPage() {
       <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
       <Card className="max-w-lg p-6">
-        {isLoading || !data ? (
+        {isLoadingError ? (
+          <LoadError onRetry={refetch} />
+        ) : !data ? (
           <p className="text-muted-foreground text-sm">{t("loading")}</p>
         ) : !data.configured ? (
           <p className="text-muted-foreground text-sm">{t("notConfigured")}</p>

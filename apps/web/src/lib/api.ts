@@ -4,6 +4,7 @@ import { localizeIssue, localizeMessage, type ApiIssue } from "./api-errors"
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"
 let accessToken: string | null = null
 let csrfToken: string | null = null
+let refreshPromise: Promise<AuthResponse | null> | null = null
 
 // Before cookie sessions (1805f42) the access token lived in localStorage; drop any leftover copy.
 try { localStorage.removeItem("gembala.token") } catch { /* storage unavailable */ }
@@ -44,40 +45,36 @@ async function bootstrapCsrf(): Promise<boolean> {
   return true
 }
 
-async function postRefresh(): Promise<Response | null> {
-  if (!csrfToken && !(await bootstrapCsrf())) return null
-  return fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-CSRF-Token": csrfToken ?? "", "Cache-Control": "no-store" } })
+const postRefresh = () => fetch(`${API_URL}/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-CSRF-Token": csrfToken ?? "", "Cache-Control": "no-store" } })
+
+async function rotateSession(): Promise<AuthResponse | null> {
+  const cached = csrfToken !== null
+  if (!cached && !(await bootstrapCsrf())) return null
+  let res = await postRefresh()
+  // A session has one CSRF token at a time, so opening another tab invalidates the one cached here.
+  if (res.status === 401 && cached && (await bootstrapCsrf())) res = await postRefresh()
+  if (!res.ok) {
+    if (res.status === 401) clearToken() // the session is over; a 429 or 5xx is not a sign-out
+    return null
+  }
+  const auth = await parse<AuthResponse>(res)
+  accessToken = auth.accessToken
+  return auth
 }
 
-// Tabs share one refresh cookie: two refreshes sent with it look like a replayed token to
-// the API, which revokes the session. So refreshes are single-flight within a tab and
-// serialized across tabs (a waiting tab then sends the cookie the previous one rotated).
-function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
-  // request() resolves with the callback's result, already awaited
-  return "locks" in navigator ? navigator.locks.request("gembala-auth-refresh", fn) as Promise<T> : fn()
-}
-
-let refreshPromise: Promise<AuthResponse | null> | null = null
-function refreshSession(): Promise<AuthResponse | null> {
-  refreshPromise ??= withRefreshLock(async () => {
-    // Each /auth/csrf call replaces the session's CSRF token, so another tab may have
-    // superseded ours: fetch a fresh one and retry once before giving up.
-    const hadCsrf = csrfToken !== null
-    let res = await postRefresh()
-    if (res?.status === 401 && hadCsrf) { csrfToken = null; res = await postRefresh() }
-    if (!res?.ok) { clearToken(); return null }
-    const auth = await parse<AuthResponse>(res); accessToken = auth.accessToken; return auth
-  }).finally(() => { refreshPromise = null })
+// Two refreshes with one cookie look like a replayed token to the API, which revokes the session.
+// The promise covers this tab (React's dev double-mount did exactly that); the lock covers other tabs.
+export function restoreSession(): Promise<AuthResponse | null> {
+  refreshPromise ??= (async () => (navigator.locks ? await navigator.locks.request("gembala-refresh", rotateSession) : await rotateSession()))()
+    .finally(() => { refreshPromise = null })
   return refreshPromise
 }
-
-export function restoreSession(): Promise<AuthResponse | null> { return refreshSession() }
 
 export async function apiFetch<T>(path: string, opts: FetchOptions = {}): Promise<T> {
   const request = () => fetch(`${API_URL}${path}`, { method: opts.method ?? "GET", credentials: "include", headers: { ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) }, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined })
   let res = await request()
   if (res.status === 401 && !opts.skipRefresh && !path.startsWith("/auth/")) {
-    if (await refreshSession()) res = await request()
+    if (await restoreSession()) res = await request()
   }
   return parse<T>(res)
 }

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { ArrowLeft } from "lucide-react"
+import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { TemplateListCard } from "@/components/scheduling/template-list-card"
@@ -19,8 +20,11 @@ export function SchedulingSettingsPage() {
   const { hasPermission } = useAuth()
   const canManage = hasPermission("scheduling", "update") || hasPermission("scheduling", "create")
 
-  const { data: roleTemplates = [] } = useRoleTemplates()
-  const { data: instanceTypes = [] } = useInstanceTypes()
+  const roleTemplatesQuery = useRoleTemplates()
+  const instanceTypesQuery = useInstanceTypes()
+  const { data: roleTemplates = [] } = roleTemplatesQuery
+  const { data: instanceTypes = [] } = instanceTypesQuery
+  const failed = [roleTemplatesQuery, instanceTypesQuery].filter((q) => q.isLoadingError)
   const createRoleTemplate = useCreateRoleTemplate()
   const updateRoleTemplate = useUpdateRoleTemplate()
   const createInstanceType = useCreateInstanceType()
@@ -39,6 +43,8 @@ export function SchedulingSettingsPage() {
           </Button>
         }
       />
+
+      {failed.length > 0 && <LoadError onRetry={() => failed.forEach((q) => void q.refetch())} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <TemplateListCard

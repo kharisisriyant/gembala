@@ -1,6 +1,6 @@
 import { useState } from "react"
+import { Trans, useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
-import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/api"
 import { AuthShell } from "./auth-shell"
 
 export function ForgotPasswordPage() {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation("auth")
   const [email, setEmail] = useState("")
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -21,7 +21,7 @@ export function ForgotPasswordPage() {
       await apiFetch<void>("/auth/forgot-password", { method: "POST", body: { email, locale: i18n.language.startsWith("en") ? "en" : "id" } })
       setSent(true)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong")
+      toast.error(err instanceof Error ? err.message : t("forgotPassword.error"))
     } finally {
       setBusy(false)
     }
@@ -29,23 +29,27 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title="Reset your password"
-      description="We'll send a reset link to your email."
+      title={t("forgotPassword.title")}
+      description={t("forgotPassword.description")}
       footer={
         <Link to="/login" className="text-foreground font-medium hover:underline">
-          Back to sign in
+          {t("backToSignIn")}
         </Link>
       }
     >
       {sent ? (
         <p className="text-sm">
-          If an account exists for <span className="font-medium">{email}</span>, a reset link is on
-          its way. Check your inbox.
+          <Trans
+            t={t}
+            i18nKey="forgotPassword.sent"
+            values={{ email }}
+            components={{ email: <span className="font-medium" /> }}
+          />
         </p>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("email")}</Label>
             <Input
               id="email"
               type="email"
@@ -56,7 +60,7 @@ export function ForgotPasswordPage() {
             />
           </div>
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Sending…" : "Send reset link"}
+            {busy ? t("forgotPassword.sending") : t("forgotPassword.send")}
           </Button>
         </form>
       )}

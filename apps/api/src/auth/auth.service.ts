@@ -132,6 +132,10 @@ export class AuthService {
     await this.db.transaction(async (tx) => { await this.auth.updateUserPasswordHash(userId, await argon2.hash(input.newPassword), tx); await this.auth.burnPasswordResetTokensForUser(userId, tx); await this.auth.revokeSessionsForUser(userId, "password_changed", tx); await this.auth.recordSecurityEvent({ type: "password_changed", userId, ...metadata }, tx); await this.notifications.notifyUser({ type: "security.password_changed", userId, payload: {}, idempotencyKey: `password_changed:${randomUUID()}` }, tx) })
   }
 
+  purgeExpired(now = new Date()) {
+    return this.auth.purgeExpired(now)
+  }
+
   async forgotPassword({ email, locale }: ForgotPasswordInput, metadata: RequestMetadata = {}): Promise<void> {
     await this.assertRateLimit(`password:${metadata.ipAddress ?? "unknown"}:${sha256(email.toLowerCase())}`, this.config.getOrThrow<number>("AUTH_PASSWORD_RATE_LIMIT"))
     const user = await this.auth.findUserByEmail(email.toLowerCase()); if (!user) return

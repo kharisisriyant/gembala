@@ -44,8 +44,8 @@ export class MembersController {
   ) {}
 
   @ApiOperation({ summary: "List members in the caller's scope" })
-  @ApiQuery({ name: "search", required: false, description: "Case-insensitive match on name, email or phone" })
-  @ApiQuery({ name: "tag", required: false, description: "Only members tagged with this tag or one of its descendants" })
+  @ApiQuery({ name: "search", required: false, description: "Case-insensitive match on name or email" })
+  @ApiQuery({ name: "tag", required: false, description: "Only members tagged with exactly this tag" })
   @ApiOkResponse({ type: [MemberResponseDto] })
   @RequirePermission("members", "read")
   @Get()

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Navigate, useLocation } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
@@ -11,6 +12,7 @@ import type {
   RegisterInput,
 } from "@gembala/shared"
 import { permissionKey } from "@gembala/shared"
+import { PageLoading } from "@/components/page-loading"
 import { apiFetch, authenticate, clearToken, getToken, logoutRequest, restoreSession, setToken } from "./api"
 
 type AuthContextValue = {
@@ -129,11 +131,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" state={{ from: location }} replace />
   }
   if (isLoading) {
-    return (
-      <div className="text-muted-foreground flex h-dvh items-center justify-center text-sm">
-        Loading…
-      </div>
-    )
+    return <PageLoading className="h-dvh" />
   }
   if (!me) {
     return <Navigate to="/login" state={{ from: location }} replace />
@@ -142,9 +140,10 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 function Forbidden() {
+  const { t } = useTranslation()
   return (
     <div className="text-muted-foreground flex h-64 items-center justify-center text-sm">
-      You don't have access to this page.
+      {t("errors.forbidden")}
     </div>
   )
 }
