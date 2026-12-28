@@ -2,6 +2,7 @@ import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -26,6 +27,7 @@ import { useDeleteAsset, useAssets } from "@/lib/queries"
 
 export function AssetsPage() {
   const { t } = useTranslation("assets")
+  const [confirm, confirmDialog] = useConfirm()
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("assets", "create")
   const canManage = hasPermission("assets", "update") || hasPermission("assets", "delete")
@@ -33,6 +35,7 @@ export function AssetsPage() {
   const deleteAsset = useDeleteAsset()
 
   const remove = async (id: string, name: string) => {
+    if (!(await confirm(t("common:confirm.deleteNamed", { name })))) return
     try {
       await deleteAsset.mutateAsync(id)
       toast(t("toast.removed", { name }))
@@ -43,6 +46,7 @@ export function AssetsPage() {
 
   return (
     <div>
+      {confirmDialog}
       <PageHeader
         title={t("title")}
         subtitle={t("subtitle")}

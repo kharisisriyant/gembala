@@ -3,6 +3,7 @@ import { resourceNames } from "@/lib/event-resources"
 import { useTranslation } from "react-i18next"
 import { MoreHorizontal, Pencil, Trash2, MapPin, Globe } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -28,6 +29,7 @@ import { formatDateTime } from "@/lib/helpers"
 
 export function EventsPage() {
   const { t } = useTranslation("events")
+  const [confirm, confirmDialog] = useConfirm()
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("events", "create")
   const canManage = hasPermission("events", "update") || hasPermission("events", "delete")
@@ -35,6 +37,7 @@ export function EventsPage() {
   const deleteEvent = useDeleteEvent()
 
   const remove = async (id: string, title: string) => {
+    if (!(await confirm(t("common:confirm.deleteNamed", { name: title })))) return
     try {
       await deleteEvent.mutateAsync(id)
       toast(t("toast.removed", { title }))
@@ -45,6 +48,7 @@ export function EventsPage() {
 
   return (
     <div>
+      {confirmDialog}
       <PageHeader
         title={t("page.title")}
         subtitle={t("page.subtitle")}

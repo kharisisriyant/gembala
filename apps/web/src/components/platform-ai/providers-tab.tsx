@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ConfirmDialog } from "@/components/platform-ai/confirm-dialog"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { ProviderDialog } from "@/components/platform-ai/provider-dialog"
 import { useAiProviders, useDeleteAiProvider, useTestAiProvider, useUpdateAiProvider } from "@/lib/queries"
 

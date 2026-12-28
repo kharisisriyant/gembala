@@ -60,5 +60,10 @@
     "add": "Tambah",
     "close": "Tutup",
     "notSpecified": "Tidak diisi"
+  },
+  "confirm": {
+    "deleteNamed": "Hapus “{{name}}”? Tindakan ini tidak dapat dibatalkan.",
+    "deleteThis": "Hapus data ini? Tindakan ini tidak dapat dibatalkan.",
+    "deleteTagWithChildren": "Hapus #{{name}}? Tag turunannya naik satu tingkat dan jemaat kehilangan tag ini. Tindakan ini tidak dapat dibatalkan."
   }
 }

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Plus, Trash2 } from "lucide-react"
 import { enrollmentStatusSchema, type EnrollmentStatus } from "@gembala/shared"
 import { Badge } from "@/components/ui/badge"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -34,6 +35,7 @@ const addButton = (label: string) => (
 // "Spiritual journey" section of the member detail sheet.
 export function MemberJourney({ memberId, memberName }: { memberId: string; memberName: string }) {
   const { t } = useTranslation("journey")
+  const [confirm, confirmDialog] = useConfirm()
   const { hasPermission } = useAuth()
   const canRead = hasPermission("journey", "read")
   const canCreate = hasPermission("journey", "create")
@@ -57,6 +59,7 @@ export function MemberJourney({ memberId, memberName }: { memberId: string; memb
   }
 
   const deleteMilestone = async (id: string) => {
+    if (!(await confirm(t("common:confirm.deleteThis")))) return
     try {
       await removeMilestone.mutateAsync(id)
       toast(t("milestoneForm.deleted"))
@@ -80,6 +83,7 @@ export function MemberJourney({ memberId, memberName }: { memberId: string; memb
 
   return (
     <div className="space-y-5">
+      {confirmDialog}
       <div className="text-sm font-semibold">{t("memberSection.title")}</div>
 
       {canCreate && stages.length > 0 && (

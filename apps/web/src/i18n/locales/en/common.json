@@ -60,5 +60,10 @@
     "add": "Add",
     "close": "Close",
     "notSpecified": "Not specified"
+  },
+  "confirm": {
+    "deleteNamed": "Delete “{{name}}”? This can't be undone.",
+    "deleteThis": "Delete this? This can't be undone.",
+    "deleteTagWithChildren": "Delete #{{name}}? Its child tags move up one level and members lose this tag. This can't be undone."
   }
 }

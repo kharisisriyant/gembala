@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Ban, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react"
 import type { BookingResponse } from "@gembala/shared"
 import { Card, CardContent } from "@/components/ui/card"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -20,6 +21,7 @@ type TypeFilter = "all" | "room" | "asset"
 
 export function BookingsPage() {
   const { t } = useTranslation("bookings")
+  const [confirm, confirmDialog] = useConfirm()
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("bookings", "create")
   const canUpdate = hasPermission("bookings", "update")
@@ -44,6 +46,7 @@ export function BookingsPage() {
   }
 
   const remove = async (id: string) => {
+    if (!(await confirm(t("common:confirm.deleteThis")))) return
     try {
       await deleteBooking.mutateAsync(id)
       toast(t("toast.removed"))
@@ -54,6 +57,7 @@ export function BookingsPage() {
 
   return (
     <div>
+      {confirmDialog}
       <PageHeader title={t("title")} subtitle={t("subtitle")} action={canCreate ? <AddBookingDialog /> : undefined} />
 
       <div className="mb-4 flex flex-wrap items-center gap-4">
