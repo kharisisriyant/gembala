@@ -1,14 +1,8 @@
 import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { Resend } from "resend"
+import { emailButton, emailLinkFallback, emailParagraph, escapeHtml, renderEmailLayout } from "./email-layout"
 import { MailSendError, MailService, type NotificationMail } from "./mail.service"
-
-const escapeHtml = (value: string) => value
-  .replaceAll("&", "&amp;")
-  .replaceAll("<", "&lt;")
-  .replaceAll(">", "&gt;")
-  .replaceAll('"', "&quot;")
-  .replaceAll("'", "&#039;")
 
 @Injectable()
 export class ResendMailService extends MailService {
@@ -29,7 +23,17 @@ export class ResendMailService extends MailService {
       to,
       subject: "Reset your Gembala password",
       text: `Reset your Gembala password by opening this link: ${link}\n\nThis link expires in 1 hour. If you did not request a password reset, you can safely ignore this email.`,
-      html: `<p>Reset your Gembala password by selecting the link below.</p><p><a href="${escapeHtml(link)}">Reset password</a></p><p>This link expires in 1 hour. If you did not request a password reset, you can safely ignore this email.</p>`,
+      html: renderEmailLayout({
+        lang: "en",
+        preheader: "Use this link to reset your password. It expires in 1 hour.",
+        heading: "Reset your password",
+        content:
+          emailParagraph("We received a request to reset the password for your Gembala account. Select the button below to choose a new one.") +
+          emailButton("Reset password", link) +
+          emailParagraph("This link expires in 1 hour.") +
+          emailLinkFallback("If the button doesn't work, copy and paste this link into your browser:", link),
+        footer: "If you did not request a password reset, you can safely ignore this email. Your password will not change.",
+      }),
     })
   }
 
@@ -39,7 +43,17 @@ export class ResendMailService extends MailService {
       to,
       subject: `You're invited to join ${orgName} on Gembala`,
       text: `You've been invited to join ${orgName} on Gembala. Accept your invitation here: ${link}\n\nThis link expires in 7 days.`,
-      html: `<p>You've been invited to join <strong>${escapedOrgName}</strong> on Gembala.</p><p><a href="${escapeHtml(link)}">Accept invitation</a></p><p>This link expires in 7 days.</p>`,
+      html: renderEmailLayout({
+        lang: "en",
+        preheader: `Join ${orgName} on Gembala. This invitation expires in 7 days.`,
+        heading: "You're invited",
+        content:
+          emailParagraph(`You've been invited to join <strong>${escapedOrgName}</strong> on Gembala.`) +
+          emailButton("Accept invitation", link) +
+          emailParagraph("This link expires in 7 days.") +
+          emailLinkFallback("If the button doesn't work, copy and paste this link into your browser:", link),
+        footer: "If you weren't expecting this invitation, you can ignore this email.",
+      }),
     })
   }
 
