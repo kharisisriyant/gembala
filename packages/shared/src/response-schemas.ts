@@ -605,6 +605,7 @@ export const googleCalendarStatusResponseSchema = z.object({
   syncRooms: z.boolean(),
   syncAssets: z.boolean(),
   lastError: z.string().nullable(),
+  needsReconnect: z.boolean().describe("Google access was revoked; the admin must reconnect"),
   lastSyncedAt: z.string().nullable(),
 }) satisfies z.ZodType<GoogleCalendarStatusResponse>
 

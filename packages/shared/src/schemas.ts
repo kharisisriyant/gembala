@@ -1108,6 +1108,8 @@ export type GoogleCalendarStatusResponse = {
   syncAssets: boolean
   // Last sync failure, cleared by the next successful sync
   lastError: string | null
+  // The stored Google grant no longer works; only reconnecting fixes it
+  needsReconnect: boolean
   lastSyncedAt: string | null
 }
 

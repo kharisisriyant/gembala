@@ -74,6 +74,7 @@ export class GoogleCalendarService {
       syncRooms: Boolean(conn?.roomsCalendarId),
       syncAssets: Boolean(conn?.assetsCalendarId),
       lastError: conn?.lastError ?? null,
+      needsReconnect: conn?.lastError === REVOKED_MESSAGE,
       lastSyncedAt: conn?.lastSyncedAt?.toISOString() ?? null,
     }
   }

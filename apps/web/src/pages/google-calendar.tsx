@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { CalendarSync, CheckCircle2 } from "lucide-react"
+import { AlertTriangle, CalendarSync, CheckCircle2 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router-dom"
 import type { GoogleCalendarSettingsInput } from "@gembala/shared"
@@ -18,7 +18,7 @@ import {
 } from "@/lib/queries"
 
 export function GoogleCalendarPage() {
-  const { t } = useTranslation(["google", "common"])
+  const { t, i18n } = useTranslation(["google", "common"])
   const { data, isLoading } = useGoogleCalendar()
   const connect = useConnectGoogleCalendar()
   const update = useUpdateGoogleCalendar()
@@ -106,16 +106,24 @@ export function GoogleCalendarPage() {
         ) : (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="success">
-                <CheckCircle2 className="size-3.5" /> {t("connected")}
-              </Badge>
+              {data.needsReconnect ? (
+                <Badge variant="warning">
+                  <AlertTriangle className="size-3.5" /> {t("needsReconnect")}
+                </Badge>
+              ) : (
+                <Badge variant="success">
+                  <CheckCircle2 className="size-3.5" /> {t("connected")}
+                </Badge>
+              )}
               {data.googleEmail && <span className="text-muted-foreground text-sm">{data.googleEmail}</span>}
             </div>
 
             {data.lastError && (
               <div role="alert" className="border-destructive/40 bg-destructive/5 rounded-lg border p-4">
                 <p className="text-destructive text-sm font-medium">{t("errorTitle")}</p>
-                <p className="text-destructive mt-1 text-sm">{data.lastError}</p>
+                <p className="text-destructive mt-1 text-sm">
+                  {data.needsReconnect ? t("revokedError") : data.lastError}
+                </p>
                 <Button variant="outline" size="sm" className="mt-3" disabled={connect.isPending} onClick={startConnect}>
                   {connect.isPending ? t("connecting") : t("reconnect")}
                 </Button>
@@ -171,13 +179,13 @@ export function GoogleCalendarPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={sync.isPending || !(data.syncEvents || data.syncRooms || data.syncAssets)}
+                disabled={sync.isPending || data.needsReconnect || !(data.syncEvents || data.syncRooms || data.syncAssets)}
                 onClick={syncNow}
               >
                 {sync.isPending ? t("syncing") : t("syncNow")}
               </Button>
               <span className="text-muted-foreground text-xs">
-                {data.lastSyncedAt ? t("lastSynced", { time: new Date(data.lastSyncedAt).toLocaleString() }) : t("neverSynced")}
+                {data.lastSyncedAt ? t("lastSynced", { time: new Date(data.lastSyncedAt).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" }) }) : t("neverSynced")}
               </span>
             </div>
 
