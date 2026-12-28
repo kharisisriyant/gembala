@@ -160,7 +160,13 @@ export function CoursesDialog({ trigger }: { trigger: React.ReactNode }) {
         {hasPermission("courses", "create") && (
           <div className="grid gap-2 border-t pt-4">
             <Label htmlFor="course-name">{t("courses.name")}</Label>
-            <div className="flex gap-2">
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (name.trim() && !create.isPending) void add()
+              }}
+            >
               <Input
                 id="course-name"
                 value={name}
@@ -169,10 +175,10 @@ export function CoursesDialog({ trigger }: { trigger: React.ReactNode }) {
                 onChange={(e) => setName(e.target.value)}
               />
               <KindSelect value={kind} onChange={setKind} />
-              <Button onClick={add} disabled={!name.trim() || create.isPending}>
+              <Button type="submit" disabled={!name.trim() || create.isPending}>
                 {t("courses.add")}
               </Button>
-            </div>
+            </form>
           </div>
         )}
       </DialogContent>
