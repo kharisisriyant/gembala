@@ -202,11 +202,11 @@ export function MembersPage() {
       </p>
 
       <Sheet open={!!selectedId} onOpenChange={(o) => !o && setSelectedId(null)}>
-        <SheetContent className="w-full sm:max-w-md">
+        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
           {selected && (
             <>
               <SheetHeader>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-3 pr-8">
                   <div className="flex items-center gap-3">
                     <MemberAvatar name={selected.name} photoUrl={selected.photoUrl} className="size-12" />
                     <div>
