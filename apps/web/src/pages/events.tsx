@@ -1,3 +1,4 @@
+import { Fragment } from "react"
 import { toast } from "sonner"
 import { resourceNames } from "@/lib/event-resources"
 import { useTranslation } from "react-i18next"
@@ -34,6 +35,10 @@ export function EventsPage() {
   const canCreate = hasPermission("events", "create")
   const canManage = hasPermission("events", "update") || hasPermission("events", "delete")
   const { data: events = [], isLoading } = useEvents()
+  // Upcoming first (soonest on top), then past events (most recent on top) under a divider.
+  const now = Date.now()
+  const upcoming = events.filter((e) => Date.parse(e.endAt) >= now).sort((a, b) => a.startAt.localeCompare(b.startAt))
+  const past = events.filter((e) => Date.parse(e.endAt) < now).sort((a, b) => b.startAt.localeCompare(a.startAt))
   const deleteEvent = useDeleteEvent()
 
   const remove = async (id: string, title: string) => {
@@ -69,54 +74,63 @@ export function EventsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {events.map((e) => (
-                <TableRow key={e.id}>
-                  <TableCell className="font-medium">{e.title}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatDateTime(e.startAt)}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatDateTime(e.endAt)}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {e.resources.length > 0 ? (
-                      <span className="flex items-center gap-1">
-                        <MapPin className="size-3.5" /> {resourceNames(e)}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {e.isPublic ? (
-                      <Badge variant="info" className="gap-1">
-                        <Globe className="size-3" /> {t("visibility.public")}
-                      </Badge>
-                    ) : (
-                      <Badge variant="muted">{t("visibility.internal")}</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {canManage && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-7">
-                            <MoreHorizontal className="size-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <EditEventDialog
-                            event={e}
-                            trigger={
-                              <DropdownMenuItem onSelect={(ev) => ev.preventDefault()}>
-                                <Pencil className="size-4" /> {t("actions.editEvent")}
-                              </DropdownMenuItem>
-                            }
-                          />
-                          <DropdownMenuItem variant="destructive" onClick={() => remove(e.id, e.title)}>
-                            <Trash2 className="size-4" /> {t("actions.deleteEvent")}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </TableCell>
-                </TableRow>
+              {[...upcoming, ...past].map((e, i) => (
+                <Fragment key={e.id}>
+                  {i === upcoming.length && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={6} className="text-muted-foreground bg-muted/30 py-1.5 text-xs font-medium uppercase">
+                        {t("page.past")}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  <TableRow className={i >= upcoming.length ? "opacity-60" : undefined}>
+                    <TableCell className="font-medium">{e.title}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDateTime(e.startAt)}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDateTime(e.endAt)}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {e.resources.length > 0 ? (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="size-3.5" /> {resourceNames(e)}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {e.isPublic ? (
+                        <Badge variant="info" className="gap-1">
+                          <Globe className="size-3" /> {t("visibility.public")}
+                        </Badge>
+                      ) : (
+                        <Badge variant="muted">{t("visibility.internal")}</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {canManage && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="size-7">
+                              <MoreHorizontal className="size-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <EditEventDialog
+                              event={e}
+                              trigger={
+                                <DropdownMenuItem onSelect={(ev) => ev.preventDefault()}>
+                                  <Pencil className="size-4" /> {t("actions.editEvent")}
+                                </DropdownMenuItem>
+                              }
+                            />
+                            <DropdownMenuItem variant="destructive" onClick={() => remove(e.id, e.title)}>
+                              <Trash2 className="size-4" /> {t("actions.deleteEvent")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                </Fragment>
               ))}
             </TableBody>
           </Table>

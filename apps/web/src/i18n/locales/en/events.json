@@ -1,7 +1,8 @@
 {
   "page": {
     "title": "Events",
-    "subtitle": "Upcoming and past events, optionally booked into a room."
+    "subtitle": "Upcoming and past events, optionally booked into a room.",
+    "past": "Past"
   },
   "table": {
     "event": "Event",
