@@ -20,7 +20,8 @@
     "groups": "Groups",
     "status": "Status",
     "joined": "Joined",
-    "empty": "No members match your filters."
+    "empty": "No members match your filters.",
+    "emptyNone": "No members yet. Add one or import a CSV."
   },
   "summary": "Showing {{filtered}} of {{total}} members",
   "status": {

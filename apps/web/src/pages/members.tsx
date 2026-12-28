@@ -189,7 +189,7 @@ export function MembersPage() {
             {!isLoading && filtered.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-muted-foreground py-10 text-center">
-                  {t("table.empty")}
+                  {visibleMembers.length === 0 ? t("table.emptyNone") : t("table.empty")}
                 </TableCell>
               </TableRow>
             )}
