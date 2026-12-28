@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, UnauthorizedException } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { JwtService } from "@nestjs/jwt"
-import type { AcceptInviteInput, AuthConfigResponse, AuthResponse, ChangePasswordInput, LoginInput, MeResponse, RegisterInput, OrganizationInviteCreateInput, OrganizationInviteResponse, ResetPasswordInput, UpdateProfileInput } from "@gembala/shared"
+import type { AcceptInviteInput, AuthConfigResponse, AuthResponse, ChangePasswordInput, ForgotPasswordInput, Locale, LoginInput, MeResponse, RegisterInput, OrganizationInviteCreateInput, OrganizationInviteResponse, ResetPasswordInput, UpdateProfileInput } from "@gembala/shared"
 import * as argon2 from "argon2"
 import { createHash, randomBytes, randomUUID } from "node:crypto"
 import { InjectDb, type Db } from "../db/drizzle.module"
@@ -123,6 +123,8 @@ export class AuthService {
   async logoutAll(userId: string, metadata: RequestMetadata = {}) { await this.db.transaction(async (tx) => { await this.auth.revokeSessionsForUser(userId, "logout_all", tx); await this.auth.recordSecurityEvent({ type: "logout_all", userId, ...metadata }, tx) }) }
   async updateProfile(auth: AuthContext, input: UpdateProfileInput): Promise<MeResponse> { await this.auth.updateUserName(auth.userId, input.name); return this.meFromContext({ ...auth, userName: input.name }) }
 
+  async updateLocale(userId: string, locale: Locale): Promise<void> { await this.auth.upsertUserLocale(userId, locale) }
+
   async changePassword(userId: string, input: ChangePasswordInput, metadata: RequestMetadata = {}): Promise<void> {
     const user = await this.auth.findUserById(userId); if (!user) throw new UnauthorizedException("user no longer exists")
     if (!user.passwordHash) throw new BadRequestException("this account has no password yet; use the forgot-password link to set one")
@@ -134,12 +136,12 @@ export class AuthService {
     return this.auth.purgeExpired(now)
   }
 
-  async forgotPassword(email: string, metadata: RequestMetadata = {}): Promise<void> {
+  async forgotPassword({ email, locale }: ForgotPasswordInput, metadata: RequestMetadata = {}): Promise<void> {
     await this.assertRateLimit(`password:${metadata.ipAddress ?? "unknown"}:${sha256(email.toLowerCase())}`, this.config.getOrThrow<number>("AUTH_PASSWORD_RATE_LIMIT"))
     const user = await this.auth.findUserByEmail(email.toLowerCase()); if (!user) return
     const token = randomBytes(32).toString("hex")
     await this.auth.insertPasswordResetToken({ userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) })
-    await this.mail.sendPasswordReset(user.email, `${this.config.getOrThrow<string>("WEB_ORIGIN")}/reset-password?token=${token}`)
+    await this.mail.sendPasswordReset(user.email, `${this.config.getOrThrow<string>("WEB_ORIGIN")}/reset-password?token=${token}`, locale)
   }
 
   async resetPassword(input: ResetPasswordInput, metadata: RequestMetadata = {}): Promise<void> {

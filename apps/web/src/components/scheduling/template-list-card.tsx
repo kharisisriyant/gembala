@@ -41,7 +41,7 @@ export function TemplateListCard({
   const create = async () => {
     setCreating(true)
     try {
-      await onCreate(name)
+      await onCreate(name.trim())
       setName("")
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("toast.eventError"))
@@ -58,16 +58,22 @@ export function TemplateListCard({
       </CardHeader>
       <CardContent className="space-y-4 p-4">
         {canManage && (
-          <div className="flex gap-2">
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (name.trim() && !creating) void create()
+            }}
+          >
             <Input
               placeholder={t(`settings.${section}.addPlaceholder`)}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
-            <Button onClick={create} disabled={!name || creating}>
+            <Button type="submit" disabled={!name.trim() || creating}>
               <Plus className="size-4" /> {t(`settings.${section}.add`)}
             </Button>
-          </div>
+          </form>
         )}
         <Table>
           <TableHeader>

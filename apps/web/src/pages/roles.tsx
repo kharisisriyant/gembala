@@ -2,6 +2,7 @@ import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 import { MoreHorizontal, Pencil, Trash2, ShieldCheck } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -25,10 +26,12 @@ import { useDeleteRole, useRoles } from "@/lib/queries"
 
 export function RolesPage() {
   const { t } = useTranslation("roles")
+  const [confirm, confirmDialog] = useConfirm()
   const { data: roles = [], isSuccess, isLoadingError, refetch } = useRoles()
   const deleteRole = useDeleteRole()
 
   const remove = async (id: string, name: string) => {
+    if (!(await confirm(t("common:confirm.deleteNamed", { name })))) return
     try {
       await deleteRole.mutateAsync(id)
       toast(t("toast.removed", { name }))
@@ -39,6 +42,7 @@ export function RolesPage() {
 
   return (
     <div>
+      {confirmDialog}
       <PageHeader
         title={t("title")}
         subtitle={t("subtitle")}

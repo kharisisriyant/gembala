@@ -2,6 +2,7 @@ import { toast } from "sonner"
 import { useTranslation } from "react-i18next"
 import { MoreHorizontal, Pencil, Trash2, Users2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -27,6 +28,7 @@ import { useDeleteRoom, useRooms } from "@/lib/queries"
 
 export function RoomsPage() {
   const { t } = useTranslation("rooms")
+  const [confirm, confirmDialog] = useConfirm()
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("rooms", "create")
   const canManage = hasPermission("rooms", "update") || hasPermission("rooms", "delete")
@@ -34,6 +36,7 @@ export function RoomsPage() {
   const deleteRoom = useDeleteRoom()
 
   const remove = async (id: string, name: string) => {
+    if (!(await confirm(t("common:confirm.deleteNamed", { name })))) return
     try {
       await deleteRoom.mutateAsync(id)
       toast(t("toast.removed", { name }))
@@ -44,6 +47,7 @@ export function RoomsPage() {
 
   return (
     <div>
+      {confirmDialog}
       <PageHeader
         title={t("title")}
         subtitle={t("subtitle")}

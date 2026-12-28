@@ -32,5 +32,7 @@
   "disconnectYes": "Ya, putuskan",
   "disconnected": "Google Calendar diputuskan.",
   "assets": "Penggunaan aset",
-  "assetsHint": "Pemesanan aset seperti mobil atau perlengkapan, berjudul nama aset."
+  "assetsHint": "Pemesanan aset seperti mobil atau perlengkapan, berjudul nama aset.",
+  "needsReconnect": "Perlu dihubungkan ulang",
+  "revokedError": "Akses Google telah dicabut. Hubungkan ulang Google Calendar untuk melanjutkan sinkronisasi."
 }

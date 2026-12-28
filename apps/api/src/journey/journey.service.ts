@@ -91,12 +91,14 @@ export class JourneyService {
 
   async getJourney(auth: AuthContext, memberId: string): Promise<MemberJourneyResponse> {
     await this.visibleMember(auth, memberId)
-    const [milestones, enrollments, assessments] = await Promise.all([
+    const [stages, milestones, enrollments, assessments] = await Promise.all([
+      this.stages ? this.stages.memberAssignments(auth.orgId, memberId) : [],
       this.journey.listMilestones(auth.orgId, memberId),
       this.journey.listEnrollments(auth.orgId, memberId),
       this.journey.listAssessments(auth.orgId, memberId),
     ])
     return {
+      stages: stages.map((s) => ({ stageId: s.stageId, name: s.name, assignedAt: s.createdAt.toISOString() })),
       milestones: milestones.map((r) => this.milestoneResponse(r)),
       enrollments: enrollments.map((r) => this.enrollmentResponse(r)),
       assessments: assessments.map((r) => this.assessmentResponse(r)),

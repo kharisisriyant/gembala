@@ -82,8 +82,10 @@ export const loginSchema = z.object({
 })
 export type LoginInput = z.infer<typeof loginSchema>
 
+// The web app sends its UI language so the email matches what the user sees.
 export const forgotPasswordSchema = z.object({
   email: z.string().email(),
+  locale: z.enum(["en", "id"]).default("id"),
 })
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 
@@ -104,6 +106,16 @@ export const updateProfileSchema = z.object({
   name: z.string().trim().min(1).max(100),
 })
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+
+// UI and email language. Stored in user_settings.locale; drives notifications,
+// digest and transactional emails.
+export const localeSchema = z.enum(["en", "id"])
+export type Locale = z.infer<typeof localeSchema>
+
+export const updateLocaleSchema = z.object({
+  locale: localeSchema,
+})
+export type UpdateLocaleInput = z.infer<typeof updateLocaleSchema>
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
@@ -941,7 +953,16 @@ export type LeadershipAssessmentResponse = {
   assessedAt: string
 }
 
+// A manual journey-stage assignment of one member.
+export type MemberStageAssignmentResponse = {
+  stageId: string
+  name: string
+  assignedAt: string
+}
+
 export type MemberJourneyResponse = {
+  // manual stage assignments, oldest first
+  stages: MemberStageAssignmentResponse[]
   milestones: MilestoneResponse[]
   enrollments: EnrollmentResponse[]
   // newest first; [0] is the current assessment
@@ -977,6 +998,8 @@ export const inviteCreateSchema = z.object({
   email: z.string().email().max(255),
   roleIds: z.array(z.string().uuid()).min(1, "pick at least one role"),
   scopeTags: z.array(tagNameSchema).min(1, "pick at least one scope tag"),
+  // Language of the invite email; the web app sends the inviter's UI language.
+  locale: z.enum(["en", "id"]).default("id"),
 })
 export type InviteCreateInput = z.infer<typeof inviteCreateSchema>
 
@@ -1110,6 +1133,8 @@ export type GoogleCalendarStatusResponse = {
   syncAssets: boolean
   // Last sync failure, cleared by the next successful sync
   lastError: string | null
+  // The stored Google grant no longer works; only reconnecting fixes it
+  needsReconnect: boolean
   lastSyncedAt: string | null
 }
 

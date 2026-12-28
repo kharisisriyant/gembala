@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { MemberAvatar } from "@/components/member-avatar"
-import { SESSION_EXCUSE_REASON_MAX, type GroupDetailResponse, type SessionResponse } from "@gembala/shared"
+import { SESSION_EXCUSE_REASON_MAX, todayInZone, type GroupDetailResponse, type SessionResponse } from "@gembala/shared"
 import { useLogAttendance, useUpdateSession } from "@/lib/queries"
 import { celebrate } from "@/lib/celebrate"
 import { cn } from "@/lib/utils"
@@ -45,7 +45,7 @@ export function LogAttendanceDialog({
   const updateSession = useUpdateSession(group.id)
   const isEdit = session !== undefined
   const pending = isEdit ? updateSession.isPending : logAttendance.isPending
-  const today = new Date().toISOString().slice(0, 10)
+  const today = todayInZone()
   const [open, setOpen] = useState(false)
   const [date, setDate] = useState(today)
   const [marks, setMarks] = useState<Record<string, Mark>>({})

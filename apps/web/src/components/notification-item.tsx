@@ -3,10 +3,11 @@ import { Link } from "react-router-dom"
 import type { NotificationItemResponse } from "@gembala/shared"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { dateLocale } from "@/lib/helpers"
 import { useSetNotificationRead } from "@/lib/queries"
 
 export function formatNotificationTime(iso: string, lang: string): string {
-  return new Date(iso).toLocaleString(lang === "id" ? "id-ID" : "en-GB", {
+  return new Date(iso).toLocaleString(dateLocale(lang), {
     day: "numeric",
     month: "short",
     hour: "2-digit",

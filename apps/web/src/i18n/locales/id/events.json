@@ -1,7 +1,8 @@
 {
   "page": {
     "title": "Acara",
-    "subtitle": "Acara yang akan datang dan yang sudah lewat, dapat dipesan ke sebuah ruangan."
+    "subtitle": "Acara yang akan datang dan yang sudah lewat, dapat dipesan ke sebuah ruangan.",
+    "past": "Sudah lewat"
   },
   "table": {
     "event": "Acara",

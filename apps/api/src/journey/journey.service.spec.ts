@@ -86,7 +86,18 @@ describe("JourneyService", () => {
     it("404s for an out-of-scope member; admin sees them", async () => {
       journey.tagNamesByMemberIds.mockResolvedValue([{ memberId: "m1", name: "elders" }])
       await expect(service.getJourney(leader, "m1")).rejects.toBeInstanceOf(NotFoundException)
-      await expect(service.getJourney(admin, "m1")).resolves.toEqual({ milestones: [], enrollments: [], assessments: [] })
+      await expect(service.getJourney(admin, "m1")).resolves.toEqual({ stages: [], milestones: [], enrollments: [], assessments: [] })
+    })
+
+    it("includes the member's manual stage assignments", async () => {
+      journey.tagNamesByMemberIds.mockResolvedValue([{ memberId: "m1", name: "youth" }])
+      const stages = {
+        memberAssignments: jest.fn().mockResolvedValue([{ stageId: "s1", name: "Newcomer follow-up", createdAt: new Date("2026-12-01T00:00:00Z") }]),
+      } as any
+      const withStages = new JourneyService(db as any, journey, courses, members, (service as any).scope, stages)
+      const result = await withStages.getJourney(leader, "m1")
+      expect(stages.memberAssignments).toHaveBeenCalledWith(leader.orgId, "m1")
+      expect(result.stages).toEqual([{ stageId: "s1", name: "Newcomer follow-up", assignedAt: "2026-12-01T00:00:00.000Z" }])
     })
 
     it("404s for an untagged member unless admin", async () => {

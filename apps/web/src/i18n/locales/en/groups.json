@@ -32,6 +32,7 @@
     "prayerNotesLabel": "Prayer notes",
     "leaderBadge": "leader",
     "restrictedTitle": "Restricted",
+    "notFoundTitle": "Not found",
     "backToGroups": "Back to Small Groups",
     "excused": "Excused",
     "excusedCount": "{{count}} excused",

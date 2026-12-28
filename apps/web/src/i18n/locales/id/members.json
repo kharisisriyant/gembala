@@ -20,7 +20,8 @@
     "groups": "Komsel",
     "status": "Status",
     "joined": "Bergabung",
-    "empty": "Tidak ada jemaat yang cocok dengan filter Anda."
+    "empty": "Tidak ada jemaat yang cocok dengan filter Anda.",
+    "emptyNone": "Belum ada jemaat. Tambahkan jemaat atau impor CSV."
   },
   "summary": "Menampilkan {{filtered}} dari {{total}} jemaat",
   "status": {
@@ -116,7 +117,8 @@
       "name": "Nama",
       "status": "Status",
       "error": "Kesalahan"
-    }
+    },
+    "invalidRow": "Baris tidak valid"
   },
   "pastoralNotes": {
     "title": "Catatan pastoral",

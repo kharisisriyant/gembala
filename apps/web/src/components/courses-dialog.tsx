@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -47,6 +48,7 @@ function CourseRow({ course, canUpdate, canDelete }: { course: CourseResponse; c
   const { t } = useTranslation("journey")
   const update = useUpdateCourse()
   const remove = useDeleteCourse()
+  const [confirm, confirmDialog] = useConfirm()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(course.name)
   const [kind, setKind] = useState<CourseKind>(course.kind)
@@ -62,6 +64,7 @@ function CourseRow({ course, canUpdate, canDelete }: { course: CourseResponse; c
   }
 
   const doDelete = async () => {
+    if (!(await confirm(t("common:confirm.deleteNamed", { name: course.name })))) return
     try {
       await remove.mutateAsync(course.id)
       toast(t("courses.deleted"))
@@ -96,6 +99,7 @@ function CourseRow({ course, canUpdate, canDelete }: { course: CourseResponse; c
 
   return (
     <div className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
+      {confirmDialog}
       <div className="min-w-0">
         <span className="font-medium">{course.name}</span>{" "}
         <Badge variant="muted">{t(`courseKind.${course.kind}`)}</Badge>
@@ -160,7 +164,13 @@ export function CoursesDialog({ trigger }: { trigger: React.ReactNode }) {
         {hasPermission("courses", "create") && (
           <div className="grid gap-2 border-t pt-4">
             <Label htmlFor="course-name">{t("courses.name")}</Label>
-            <div className="flex gap-2">
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (name.trim() && !create.isPending) void add()
+              }}
+            >
               <Input
                 id="course-name"
                 value={name}
@@ -169,10 +179,10 @@ export function CoursesDialog({ trigger }: { trigger: React.ReactNode }) {
                 onChange={(e) => setName(e.target.value)}
               />
               <KindSelect value={kind} onChange={setKind} />
-              <Button onClick={add} disabled={!name.trim() || create.isPending}>
+              <Button type="submit" disabled={!name.trim() || create.isPending}>
                 {t("courses.add")}
               </Button>
-            </div>
+            </form>
           </div>
         )}
       </DialogContent>

@@ -4,8 +4,10 @@ import type { AuthContext } from "../authz/auth-context"
 import { GroupsService } from "../groups/groups.service"
 import { MembersService } from "../members/members.service"
 import { ScopeService } from "../authz/scope.service"
-import { todayInZone } from "@gembala/shared"
+import { addDays, todayInZone } from "@gembala/shared"
 import { absenceItems, birthdaysWithin } from "../attention/attention"
+
+const NEW_MEMBER_WINDOW_DAYS = 60
 
 @Injectable()
 export class DashboardService {
@@ -102,7 +104,8 @@ export class DashboardService {
     return {
       memberCount: visibleMembers.length,
       activeCount: visibleMembers.filter((m) => m.status === "active").length,
-      newcomerCount: visibleMembers.filter((m) => m.status === "newcomer").length,
+      // "New members, last 60 days": counted by join date, not the newcomer status.
+      newcomerCount: visibleMembers.filter((m) => m.joinedAt >= addDays(today, -NEW_MEMBER_WINDOW_DAYS)).length,
       groupCount: visibleGroups.length,
       avgAttendance,
       recentSessions: sessions.slice(0, 6).map((s) => ({

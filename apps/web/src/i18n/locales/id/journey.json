@@ -25,7 +25,20 @@
     "course_completed": "Kelas selesai",
     "leadership_ready": "Siap memimpin"
   },
-  "stages": { "title": "Tahap pertumbuhan", "description": "Atur aturan otomatis dan pengingat tindak lanjut. Anggota juga dapat ditambahkan secara manual.", "name": "Nama tahap", "add": "Tambah", "added": "Tahap ditambahkan", "updated": "Tahap diperbarui", "deleted": "Tahap dihapus", "error": "Tahap tidak dapat disimpan", "days_one": "{{count}} hari", "days_other": "{{count}} hari" },
+  "stages": {
+    "title": "Tahap pertumbuhan",
+    "description": "Atur aturan otomatis dan pengingat tindak lanjut. Anggota juga dapat ditambahkan secara manual.",
+    "name": "Nama tahap",
+    "add": "Tambah",
+    "added": "Tahap ditambahkan",
+    "updated": "Tahap diperbarui",
+    "deleted": "Tahap dihapus",
+    "error": "Tahap tidak dapat disimpan",
+    "days_one": "{{count}} hari",
+    "days_other": "{{count}} hari",
+    "reminderDays": "Pengingat tindak lanjut setelah (hari, 0 = tidak ada)",
+    "daysUnit": "hari"
+  },
   "table": {
     "member": "Jemaat",
     "tags": "Tag",
@@ -80,7 +93,12 @@
     "recordedBy": "oleh {{name}}",
     "started": "Mulai {{date}}",
     "completed": "selesai {{date}}",
-    "deleteMilestone": "Hapus tahapan"
+    "deleteMilestone": "Hapus tahapan",
+    "inStages": "Di tahap:",
+    "since": "Sejak {{date}}",
+    "removeFromStage": "Keluarkan dari {{stage}}",
+    "stageRemoved": "Dikeluarkan dari tahap",
+    "stageRemoveError": "Tidak dapat mengeluarkan dari tahap"
   },
   "milestoneForm": {
     "title": "Catat tahapan",
@@ -106,7 +124,9 @@
     "enrolled": "Berhasil didaftarkan",
     "error": "Gagal mendaftarkan jemaat",
     "statusUpdated": "Pendaftaran diperbarui",
-    "statusError": "Gagal memperbarui pendaftaran"
+    "statusError": "Gagal memperbarui pendaftaran",
+    "noCoursesYet": "Belum ada kelas. Tambahkan kelas untuk mulai mendaftarkan jemaat.",
+    "manageCourses": "Kelola kelas"
   },
   "assessForm": {
     "title": "Penilaian kepemimpinan",

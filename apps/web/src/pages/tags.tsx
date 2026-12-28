@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Plus, MoreHorizontal, CornerDownRight, Hash, Users } from "lucide-react"
 import type { TagResponse } from "@gembala/shared"
 import { Card, CardContent } from "@/components/ui/card"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -31,6 +32,7 @@ function TagRow({
   canDelete: boolean
 }) {
   const { t } = useTranslation("tags")
+  const [confirm, confirmDialog] = useConfirm()
   const deleteTag = useDeleteTag()
   const counts = byName.get(node.name)
   const direct = counts?.directCount ?? 0
@@ -38,6 +40,10 @@ function TagRow({
   const isParent = node.children.length > 0
 
   const remove = async () => {
+    const message = isParent
+      ? t("common:confirm.deleteTagWithChildren", { name: node.name })
+      : t("common:confirm.deleteNamed", { name: `#${node.name}` })
+    if (!(await confirm(message))) return
     try {
       await deleteTag.mutateAsync(node.name)
       toast(t("page.toast.removed", { name: node.name }), {
@@ -50,6 +56,7 @@ function TagRow({
 
   return (
     <>
+      {confirmDialog}
       <div
         className="flex items-center gap-3 py-2.5"
         style={{ paddingLeft: node.depth * 28 }}

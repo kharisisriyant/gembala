@@ -48,7 +48,8 @@
     "toggle": "Toggle theme"
   },
   "language": {
-    "toggle": "Switch language"
+    "toggle": "Switch language",
+    "saveFailed": "Couldn't save your language preference"
   },
   "actions": {
     "cancel": "Cancel",
@@ -70,5 +71,10 @@
     "crashBody": "Reload the page to continue. If it keeps happening, tell your admin.",
     "reload": "Reload page",
     "forbidden": "You don't have access to this page."
+  },
+  "confirm": {
+    "deleteNamed": "Delete “{{name}}”? This can't be undone.",
+    "deleteThis": "Delete this? This can't be undone.",
+    "deleteTagWithChildren": "Delete #{{name}}? Its child tags move up one level and members lose this tag. This can't be undone."
   }
 }

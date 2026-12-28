@@ -4,6 +4,7 @@ import { Link } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { MoreHorizontal, Pencil, Settings2, Trash2, X } from "lucide-react"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { useConfirm } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Table,
@@ -30,6 +31,7 @@ import { formatDate } from "@/lib/helpers"
 
 export function SchedulingPage() {
   const { t } = useTranslation("scheduling")
+  const [confirm, confirmDialog] = useConfirm()
   const { hasPermission } = useAuth()
   const canCreate = hasPermission("scheduling", "create")
   const canManage = hasPermission("scheduling", "update") || hasPermission("scheduling", "delete")
@@ -42,6 +44,7 @@ export function SchedulingPage() {
   const activeRoles = roleTemplates.filter((r) => r.isActive)
 
   const removeEvent = async (id: string) => {
+    if (!(await confirm(t("common:confirm.deleteThis")))) return
     try {
       await deleteEvent.mutateAsync(id)
       toast.success(t("toast.eventRemoved"))
@@ -51,6 +54,7 @@ export function SchedulingPage() {
   }
 
   const removeInstance = async (id: string) => {
+    if (!(await confirm(t("common:confirm.deleteThis")))) return
     try {
       await deleteInstance.mutateAsync(id)
       toast.success(t("toast.instanceRemoved"))
@@ -61,6 +65,7 @@ export function SchedulingPage() {
 
   return (
     <div>
+      {confirmDialog}
       <PageHeader
         title={t("page.title")}
         subtitle={t("page.subtitle")}

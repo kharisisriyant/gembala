@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ApiError } from "@/lib/api"
 import { useRespondRoster, useRosterResponse } from "@/lib/queries"
+import { dateLocale } from "@/lib/helpers"
 
 // Opened from the link a leader shares (email, WhatsApp); works without signing in.
 export function RosterRespondPage() {
@@ -19,7 +20,7 @@ export function RosterRespondPage() {
   const data = view.data
 
   const date = data
-    ? new Date(`${data.date}T00:00:00Z`).toLocaleDateString(i18n.language.startsWith("id") ? "id-ID" : "en-GB", {
+    ? new Date(`${data.date}T00:00:00Z`).toLocaleDateString(dateLocale(i18n.language), {
         weekday: "long",
         day: "numeric",
         month: "long",

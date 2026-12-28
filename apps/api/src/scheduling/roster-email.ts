@@ -1,4 +1,4 @@
-import { escapeHtml } from "../notifications/email.render"
+import { escapeHtml } from "../mail/email-layout"
 import type { NotificationMail } from "../mail/mail.service"
 
 export type RosterEmailInput = {

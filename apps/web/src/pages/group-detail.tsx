@@ -10,6 +10,7 @@ import {
   Check,
   X,
   Lock,
+  SearchX,
   Pencil,
   Trash2,
   CircleSlash,
@@ -49,7 +50,7 @@ export function GroupDetailPage() {
     return <p className="text-muted-foreground text-sm">{t("groupDetail.loading")}</p>
   }
   if (error instanceof ApiError && error.status === 403) {
-    return <Restricted message={t("groupDetail.restrictedOutsideAccess")} />
+    return <Restricted forbidden message={t("groupDetail.restrictedOutsideAccess")} />
   }
   if (error || !group) {
     return <Restricted message={t("groupDetail.restrictedNotFound")} />
@@ -317,14 +318,14 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   )
 }
 
-function Restricted({ message }: { message: string }) {
+function Restricted({ message, forbidden = false }: { message: string; forbidden?: boolean }) {
   const { t } = useTranslation("groups")
   return (
     <div className="mx-auto max-w-md py-20 text-center">
       <div className="bg-muted text-muted-foreground mx-auto mb-4 flex size-14 items-center justify-center rounded-full">
-        <Lock className="size-6" />
+        {forbidden ? <Lock className="size-6" /> : <SearchX className="size-6" />}
       </div>
-      <h2 className="text-xl">{t("groupDetail.restrictedTitle")}</h2>
+      <h2 className="text-xl">{t(forbidden ? "groupDetail.restrictedTitle" : "groupDetail.notFoundTitle")}</h2>
       <p className="text-muted-foreground mt-2">{message}</p>
       <Button asChild variant="outline" className="mt-4">
         <Link to="/groups">{t("groupDetail.backToGroups")}</Link>

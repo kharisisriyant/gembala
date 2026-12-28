@@ -25,6 +25,7 @@ import type {
   NotificationUnreadCountResponse,
   ChangePasswordInput,
   MeResponse,
+  UpdateLocaleInput,
   UpdateProfileInput,
   AttendanceHeatmapResponse,
   CareRequestAssigneeResponse,
@@ -873,6 +874,16 @@ export function useUpdateProfile() {
   })
 }
 
+export function useUpdateLocale() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: UpdateLocaleInput) =>
+      apiFetch<void>("/auth/locale", { method: "PUT", body: input }),
+    // the digest preferences form shows the same stored language
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["digest", "preferences"] }),
+  })
+}
+
 export function useChangePassword() {
   return useMutation({
     mutationFn: (input: ChangePasswordInput) =>
@@ -1001,6 +1012,11 @@ export function useDeleteJourneyStage() {
 export function useAssignJourneyStage() {
   const qc = useQueryClient()
   return useMutation({ mutationFn: ({ stageId, memberId }: { stageId: string; memberId: string }) => apiFetch<void>(`/journey/stages/${stageId}/assignments`, { method: "POST", body: { memberId } }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["journey"] }) })
+}
+
+export function useUnassignJourneyStage() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: ({ stageId, memberId }: { stageId: string; memberId: string }) => apiFetch<void>(`/journey/stages/${stageId}/assignments/${memberId}`, { method: "DELETE" }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["journey"] }) })
 }
 
 export function useCourses(enabled = true) {

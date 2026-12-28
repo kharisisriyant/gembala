@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/api"
 import { AuthShell } from "./auth-shell"
 
 export function ForgotPasswordPage() {
-  const { t } = useTranslation("auth")
+  const { t, i18n } = useTranslation("auth")
   const [email, setEmail] = useState("")
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -18,7 +18,7 @@ export function ForgotPasswordPage() {
     e.preventDefault()
     setBusy(true)
     try {
-      await apiFetch<void>("/auth/forgot-password", { method: "POST", body: { email } })
+      await apiFetch<void>("/auth/forgot-password", { method: "POST", body: { email, locale: i18n.language.startsWith("en") ? "en" : "id" } })
       setSent(true)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("forgotPassword.error"))

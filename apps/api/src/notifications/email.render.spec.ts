@@ -1,4 +1,5 @@
-import { escapeHtml, renderEmail } from "./email.render"
+import { escapeHtml } from "../mail/email-layout"
+import { renderEmail } from "./email.render"
 
 const base = { title: "Budi <b>assigned</b>", body: "Line1\nLine2 & more", link: "https://app.test/x", locale: "en" as const, preferencesUrl: "https://app.test/profile", unsubscribeUrl: "https://app.test/unsubscribe?token=t" }
 

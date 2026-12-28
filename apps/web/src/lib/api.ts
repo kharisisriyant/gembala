@@ -1,9 +1,13 @@
 import type { AuthResponse, CsrfResponse } from "@gembala/shared"
+import { localizeIssue, localizeMessage, type ApiIssue } from "./api-errors"
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"
 let accessToken: string | null = null
 let csrfToken: string | null = null
 let refreshPromise: Promise<AuthResponse | null> | null = null
+
+// Before cookie sessions (1805f42) the access token lived in localStorage; drop any leftover copy.
+try { localStorage.removeItem("gembala.token") } catch { /* storage unavailable */ }
 
 export function getToken(): string | null { return accessToken }
 export function setToken(token: string | null) { accessToken = token }
@@ -19,7 +23,15 @@ type FetchOptions = { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body
 async function parse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let message = res.statusText
-    try { const data = await res.json(); message = typeof data.message === "string" ? data.message : Array.isArray(data.message) ? data.message.join(", ") : message } catch { /* non-JSON */ }
+    try {
+      const data = await res.json()
+      message = typeof data.message === "string" ? localizeMessage(data.message) : Array.isArray(data.message) ? data.message.map(localizeMessage).join(", ") : message
+      // nestjs-zod: { message: "Validation failed", errors: [{ code, message, path, ... }] } — the issues are the useful part
+      if (Array.isArray(data.errors)) {
+        const issues = [...new Set((data.errors as ApiIssue[]).filter((e) => e && typeof e === "object").map(localizeIssue))]
+        if (issues.length) message = issues.join(" · ")
+      }
+    } catch { /* non-JSON */ }
     throw new ApiError(res.status, message)
   }
   if (res.status === 204) return undefined as T

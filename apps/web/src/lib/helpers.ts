@@ -1,3 +1,5 @@
+import i18next from "i18next"
+
 export function initials(name: string): string {
   return name
     .split(" ")
@@ -7,8 +9,17 @@ export function initials(name: string): string {
     .toUpperCase()
 }
 
+// Locale for user-facing dates: follows the UI language (default i18next instance).
+export function dateLocale(lang: string = i18next.language ?? "en"): string {
+  return lang.startsWith("id") ? "id-ID" : "en-GB"
+}
+
+// Short formats drop the year only when it's the current one, so "10 Jan" is never ambiguous.
+const yearIfOther = (d: Date): Intl.DateTimeFormatOptions =>
+  d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }
+
 export function formatDate(iso: string): string {
-  return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
+  return new Date(iso + "T00:00:00").toLocaleDateString(dateLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -17,18 +28,17 @@ export function formatDate(iso: string): string {
 }
 
 export function formatShort(iso: string): string {
-  return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  })
+  const d = new Date(iso + "T00:00:00")
+  return d.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", ...yearIfOther(d) })
 }
 
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
+  const d = new Date(iso)
+  return d.toLocaleString(dateLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
+    ...yearIfOther(d),
     hour: "2-digit",
     minute: "2-digit",
   })

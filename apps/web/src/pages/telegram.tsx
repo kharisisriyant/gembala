@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card"
 import { LoadError } from "@/components/load-error"
 import { PageHeader } from "@/components/page-header"
 import { useTelegramLink, useUnlinkTelegram } from "@/lib/queries"
+import { dateLocale } from "@/lib/helpers"
 
 export function TelegramPage() {
   const { t } = useTranslation("notifications")
@@ -75,7 +76,7 @@ export function TelegramPage() {
                 <p className="text-muted-foreground mb-1 text-xs">{data.botUsername ? t("telegram.orSend") : t("telegramPage.codeLabel")}</p>
                 <p className="font-mono text-2xl font-bold tracking-widest">{data.code}</p>
                 <p className="text-muted-foreground mt-2 text-xs">
-                  {t("telegramPage.sendCommand", { code: data.code, time: new Date(data.expiresAt).toLocaleTimeString() })}
+                  {t("telegramPage.sendCommand", { code: data.code, time: new Date(data.expiresAt).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" }) })}
                 </p>
               </div>
             </div>

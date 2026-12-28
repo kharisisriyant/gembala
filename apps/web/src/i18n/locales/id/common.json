@@ -48,7 +48,8 @@
     "toggle": "Ganti tema"
   },
   "language": {
-    "toggle": "Ganti bahasa"
+    "toggle": "Ganti bahasa",
+    "saveFailed": "Gagal menyimpan preferensi bahasa"
   },
   "actions": {
     "cancel": "Batal",
@@ -70,5 +71,10 @@
     "crashBody": "Muat ulang halaman untuk melanjutkan. Jika terus terjadi, beri tahu admin Anda.",
     "reload": "Muat ulang halaman",
     "forbidden": "Anda tidak memiliki akses ke halaman ini."
+  },
+  "confirm": {
+    "deleteNamed": "Hapus “{{name}}”? Tindakan ini tidak dapat dibatalkan.",
+    "deleteThis": "Hapus data ini? Tindakan ini tidak dapat dibatalkan.",
+    "deleteTagWithChildren": "Hapus #{{name}}? Tag turunannya naik satu tingkat dan jemaat kehilangan tag ini. Tindakan ini tidak dapat dibatalkan."
   }
 }

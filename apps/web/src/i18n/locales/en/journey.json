@@ -26,7 +26,20 @@
     "course_completed": "Course completed",
     "leadership_ready": "Leadership ready"
   },
-  "stages": { "title": "Journey stages", "description": "Configure automatic rules and follow-up reminders. Members can also be added manually.", "name": "Stage name", "add": "Add", "added": "Stage added", "updated": "Stage updated", "deleted": "Stage deleted", "error": "Could not save stage", "days_one": "{{count}} day", "days_other": "{{count}} days" },
+  "stages": {
+    "title": "Journey stages",
+    "description": "Configure automatic rules and follow-up reminders. Members can also be added manually.",
+    "name": "Stage name",
+    "add": "Add",
+    "added": "Stage added",
+    "updated": "Stage updated",
+    "deleted": "Stage deleted",
+    "error": "Could not save stage",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "reminderDays": "Follow-up reminder after (days, 0 = none)",
+    "daysUnit": "days"
+  },
   "table": {
     "member": "Member",
     "tags": "Tags",
@@ -81,7 +94,12 @@
     "recordedBy": "by {{name}}",
     "started": "Started {{date}}",
     "completed": "completed {{date}}",
-    "deleteMilestone": "Delete milestone"
+    "deleteMilestone": "Delete milestone",
+    "inStages": "In stage:",
+    "since": "Since {{date}}",
+    "removeFromStage": "Remove from {{stage}}",
+    "stageRemoved": "Removed from stage",
+    "stageRemoveError": "Could not remove from stage"
   },
   "milestoneForm": {
     "title": "Record milestone",
@@ -107,7 +125,9 @@
     "enrolled": "Enrolled",
     "error": "Could not enroll member",
     "statusUpdated": "Enrollment updated",
-    "statusError": "Could not update enrollment"
+    "statusError": "Could not update enrollment",
+    "noCoursesYet": "No classes yet. Add one to start enrolling members.",
+    "manageCourses": "Manage classes"
   },
   "assessForm": {
     "title": "Leadership assessment",

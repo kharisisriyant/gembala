@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table"
 import { useImportMembers } from "@/lib/queries"
 import { csvToObjects } from "@/lib/csv"
+import { localizeIssue, type ApiIssue } from "@/lib/api-errors"
 
 const TEMPLATE_HEADER =
   "name,email,phone,tags,status,dateOfBirth,gender,maritalStatus,address,occupation,notes,photoUrl,baptismStatus,baptismDate,joinedAt"
@@ -95,7 +96,7 @@ export function ImportMembersDialog({ trigger }: { trigger: React.ReactNode }) {
         rowNum: i + 2, // account for header row, 1-indexed
         name: raw.name ?? "",
         data: check.success ? check.data : null,
-        error: check.success ? null : check.error.issues[0]?.message ?? "invalid row",
+        error: check.success ? null : check.error.issues[0] ? localizeIssue(check.error.issues[0] as ApiIssue) : t("import.invalidRow"),
       }
     })
     setRows(parsed)
@@ -225,7 +226,10 @@ export function ImportMembersDialog({ trigger }: { trigger: React.ReactNode }) {
                       <TableBody>
                         {result.errors.map((e) => (
                           <TableRow key={e.row}>
-                            <TableCell className="text-muted-foreground">{e.row + 2}</TableCell>
+                            <TableCell className="text-muted-foreground">
+                              {/* e.row indexes the submitted (valid) rows, not the file */}
+                              {validRows[e.row]?.rowNum ?? e.row + 2}
+                            </TableCell>
                             <TableCell>{e.name || "—"}</TableCell>
                             <TableCell className="text-destructive">{e.message}</TableCell>
                           </TableRow>

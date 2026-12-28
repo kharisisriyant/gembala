@@ -44,7 +44,7 @@ const statusVariant: Record<string, "success" | "warning" | "muted"> = {
 }
 
 function InviteDialog() {
-  const { t } = useTranslation("invites")
+  const { t, i18n } = useTranslation("invites")
   const { data: tags = [] } = useTags()
   const { data: assignableRoles = [] } = useAssignableRoles()
   const createInvite = useCreateInvite()
@@ -60,7 +60,7 @@ function InviteDialog() {
 
   const save = async () => {
     try {
-      await createInvite.mutateAsync({ email, roleIds: pickedRoles, scopeTags: picked })
+      await createInvite.mutateAsync({ email, roleIds: pickedRoles, scopeTags: picked, locale: i18n.language.startsWith("en") ? "en" : "id" })
       toast.success(t("toast.sent", { email }), {
         description: t("toast.sentDescription"),
       })

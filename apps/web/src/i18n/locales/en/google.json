@@ -32,5 +32,7 @@
   "disconnectYes": "Yes, disconnect",
   "disconnected": "Google Calendar disconnected.",
   "assets": "Asset usage",
-  "assetsHint": "Asset bookings such as the van or equipment, titled with the asset name."
+  "assetsHint": "Asset bookings such as the van or equipment, titled with the asset name.",
+  "needsReconnect": "Reconnect needed",
+  "revokedError": "Google access was revoked. Reconnect Google Calendar to resume syncing."
 }
