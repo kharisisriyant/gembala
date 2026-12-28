@@ -19,7 +19,15 @@ type FetchOptions = { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body
 async function parse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let message = res.statusText
-    try { const data = await res.json(); message = typeof data.message === "string" ? data.message : Array.isArray(data.message) ? data.message.join(", ") : message } catch { /* non-JSON */ }
+    try {
+      const data = await res.json()
+      message = typeof data.message === "string" ? data.message : Array.isArray(data.message) ? data.message.join(", ") : message
+      // nestjs-zod: { message: "Validation failed", errors: [{ message, path }] } — the issues are the useful part
+      if (Array.isArray(data.errors)) {
+        const issues = [...new Set(data.errors.map((e: { message?: unknown }) => e?.message).filter((m: unknown): m is string => typeof m === "string" && m !== ""))]
+        if (issues.length) message = issues.join(", ")
+      }
+    } catch { /* non-JSON */ }
     throw new ApiError(res.status, message)
   }
   if (res.status === 204) return undefined as T
