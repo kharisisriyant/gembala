@@ -147,9 +147,7 @@ function RolesCard() {
         <h2 className="font-medium">{t("roles.title")}</h2>
         <p className="text-muted-foreground mb-4 text-sm">{t("roles.description")}</p>
         {me.isSystemAdmin && (
-          <p className="mb-3 flex items-center gap-2 text-sm">
-            <Badge variant="info">{tc("roles.admin")}</Badge> {t("roles.adminNote")}
-          </p>
+          <p className="mb-3 text-sm">{t("roles.adminNote")}</p>
         )}
         {me.roles.length > 0 ? (
           <div className="flex flex-wrap gap-2">

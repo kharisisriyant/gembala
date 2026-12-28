@@ -43,7 +43,7 @@
   },
   "digest": {
     "title": "Rangkuman mingguan",
-    "description": "Setiap Senin pagi: orang-orang yang perlu perhatianmu minggu itu. Dikirim ke Telegram jika terhubung, jika tidak lewat email.",
+    "description": "Setiap Senin pagi: orang-orang yang perlu perhatian Anda minggu itu. Dikirim ke Telegram jika terhubung, jika tidak lewat email.",
     "enabled": "Kirim rangkuman mingguan kepada saya",
     "language": "Bahasa",
     "english": "English",
