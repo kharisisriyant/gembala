@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "pnpm --filter @gembala/shared build && pnpm -r --parallel dev",
     "dev:web": "pnpm --filter @gembala/web dev",
