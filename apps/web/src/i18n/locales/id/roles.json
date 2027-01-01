@@ -30,7 +30,9 @@
     "createRole": "Buat peran",
     "successUpdated": "{{name}} diperbarui",
     "successCreated": "{{name}} dibuat",
-    "error": "Peran tidak dapat disimpan"
+    "error": "Peran tidak dapat disimpan",
+    "permissionsHint": "Arahkan kursor ke kotak centang untuk melihat apa yang diizinkan, atau gunakan tombol info untuk seluruh baris.",
+    "explain": "Jelaskan izin {{resource}}"
   },
   "permissions": {
     "resources": {
@@ -43,6 +45,86 @@
       "read": "lihat",
       "update": "ubah",
       "delete": "hapus"
+    },
+    "help": {
+      "members": {
+        "create": "Menambahkan jemaat satu per satu atau mengimpornya dari file.",
+        "read": "Melihat profil dan hubungan keluarga jemaat, serta catatan pastoral yang ditulisnya sendiri.",
+        "update": "Mengubah data, tag, dan hubungan keluarga jemaat, serta menulis catatan pastoral.",
+        "delete": "Belum berpengaruh: jemaat belum bisa dihapus di aplikasi."
+      },
+      "groups": {
+        "create": "Membuat komsel baru serta memilih pemimpin dan anggotanya.",
+        "read": "Melihat komsel, anggotanya, dan kehadirannya.",
+        "update": "Mengubah komsel dan anggotanya. Mencatat, mengubah, dan menghapus pertemuan serta kehadiran.",
+        "delete": "Belum berpengaruh: komsel belum bisa dihapus di aplikasi."
+      },
+      "households": {
+        "create": "Menambahkan keluarga dan memasukkan jemaat ke dalamnya.",
+        "read": "Melihat keluarga dan anggotanya.",
+        "update": "Mengubah nama, alamat, dan kontak utama keluarga, serta menambah atau mengeluarkan anggotanya.",
+        "delete": "Belum berpengaruh: keluarga belum bisa dihapus di aplikasi."
+      },
+      "tags": {
+        "create": "Menambahkan tag baru.",
+        "read": "Melihat semua tag dan jumlah jemaat di setiap tag.",
+        "update": "Mengubah deskripsi tag atau memindahkannya ke bawah tag lain. Memindahkan tag dapat mengubah jemaat mana yang bisa dilihat seseorang.",
+        "delete": "Menghapus tag. Tag yang menentukan siapa yang bisa melihat sebuah komsel tidak dapat dihapus."
+      },
+      "invites": {
+        "create": "Mengundang orang ke aplikasi serta memilih peran dan tag mereka. Semua peran kecuali Admin dapat diberikan, termasuk yang aksesnya lebih luas dari miliknya sendiri.",
+        "read": "Melihat semua undangan dan statusnya.",
+        "update": "Belum berpengaruh: undangan tidak bisa diubah, hanya bisa dibatalkan.",
+        "delete": "Membatalkan undangan yang belum diterima."
+      },
+      "rooms": {
+        "create": "Menambahkan ruangan yang dapat dipesan.",
+        "read": "Melihat daftar ruangan.",
+        "update": "Mengubah data ruangan, atau menonaktifkannya agar tidak bisa dipesan.",
+        "delete": "Menghapus ruangan yang belum pernah dipesan."
+      },
+      "assets": {
+        "create": "Menambahkan aset yang dapat dipesan, misalnya peralatan.",
+        "read": "Melihat daftar aset.",
+        "update": "Mengubah data aset, atau menonaktifkannya agar tidak bisa dipesan.",
+        "delete": "Menghapus aset yang belum pernah dipesan."
+      },
+      "bookings": {
+        "create": "Mengajukan pemesanan ruangan atau aset. Pengajuan menunggu persetujuan. Dengan izin “lihat”, pemesanannya sendiri juga bisa diubah atau dibatalkan.",
+        "read": "Melihat pemesanan semua orang.",
+        "update": "Menyetujui atau menolak pengajuan dan mengubah pemesanan siapa pun. Pemesanannya sendiri langsung dikonfirmasi. Juga diperlukan untuk menambahkan ruangan atau aset ke acara.",
+        "delete": "Menghapus pemesanan secara permanen, termasuk milik orang lain."
+      },
+      "events": {
+        "create": "Menambahkan acara ke kalender. Menambahkan ruangan atau aset ke acara juga memerlukan izin “ubah” pada Pemesanan.",
+        "read": "Melihat acara di kalender.",
+        "update": "Mengubah acara apa pun. Mengubah ruangan atau asetnya juga memerlukan izin “ubah” pada Pemesanan.",
+        "delete": "Menghapus acara apa pun beserta pemesanan ruangan dan asetnya."
+      },
+      "scheduling": {
+        "create": "Menambahkan tanggal ibadah, ibadah, dan peran pelayanan, serta menugaskan pelayan.",
+        "read": "Melihat jadwal ibadah dan siapa yang melayani.",
+        "update": "Mengubah jadwal, mengganti pelayan, dan meminta konfirmasi dari mereka.",
+        "delete": "Menghapus tanggal ibadah, ibadah, peran pelayanan, dan penugasan."
+      },
+      "care_requests": {
+        "create": "Mengajukan permohonan doa atau perhatian untuk seorang jemaat.",
+        "read": "Melihat permohonan doa dan perhatian dari jemaat yang bisa dilihatnya.",
+        "update": "Mengubah, menugaskan, menutup, dan membuka kembali permohonan.",
+        "delete": "Menghapus permohonan secara permanen."
+      },
+      "journey": {
+        "create": "Mencatat tahapan dan penilaian kepemimpinan, mendaftarkan jemaat ke kelas, dan memasukkannya ke tahap pertumbuhan.",
+        "read": "Melihat tahapan, kelas, penilaian, dan tahap pertumbuhan jemaat.",
+        "update": "Mengubah status kelas jemaat, misalnya menjadi selesai.",
+        "delete": "Menghapus tahapan dan mengeluarkan jemaat dari tahap pertumbuhan yang ditambahkan secara manual."
+      },
+      "courses": {
+        "create": "Menambahkan kelas ke daftar.",
+        "read": "Melihat daftar kelas.",
+        "update": "Mengubah nama atau jenis kelas.",
+        "delete": "Menghapus kelas yang belum memiliki peserta."
+      }
     }
   }
 }

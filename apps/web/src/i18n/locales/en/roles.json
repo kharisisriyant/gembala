@@ -30,7 +30,9 @@
     "createRole": "Create role",
     "successUpdated": "{{name}} updated",
     "successCreated": "{{name}} created",
-    "error": "Could not save role"
+    "error": "Could not save role",
+    "permissionsHint": "Point at a checkbox to see what it allows, or use the info button for the whole row.",
+    "explain": "Explain {{resource}} permissions"
   },
   "permissions": {
     "resources": {
@@ -43,6 +45,86 @@
       "read": "read",
       "update": "update",
       "delete": "delete"
+    },
+    "help": {
+      "members": {
+        "create": "Add members one by one or import them from a file.",
+        "read": "View member profiles and family relationships, and the pastoral notes they wrote themselves.",
+        "update": "Edit member details, tags and family relationships, and write pastoral notes.",
+        "delete": "No effect yet: members can't be deleted in the app."
+      },
+      "groups": {
+        "create": "Start a new group and choose its leader and members.",
+        "read": "View groups, their members and their attendance.",
+        "update": "Edit a group and its members. Log, edit and delete meetings and attendance.",
+        "delete": "No effect yet: groups can't be deleted in the app."
+      },
+      "households": {
+        "create": "Add a household and put members in it.",
+        "read": "View households and who belongs to them.",
+        "update": "Edit a household's name, address and main contact, and add or remove its members.",
+        "delete": "No effect yet: households can't be deleted in the app."
+      },
+      "tags": {
+        "create": "Add new tags.",
+        "read": "View all tags and how many members have each one.",
+        "update": "Change a tag's description or move it under another tag. Moving a tag can change which members people are able to see.",
+        "delete": "Delete tags. Tags that decide who can see a group can't be deleted."
+      },
+      "invites": {
+        "create": "Invite people to the app and choose their roles and tags. They can give any role except Admin, even one with more access than their own.",
+        "read": "View all invites and their status.",
+        "update": "No effect yet: invites can't be edited, only revoked.",
+        "delete": "Revoke invites that haven't been accepted yet."
+      },
+      "rooms": {
+        "create": "Add rooms that can be booked.",
+        "read": "View the list of rooms.",
+        "update": "Edit a room's details, or deactivate it so it can't be booked.",
+        "delete": "Delete rooms that have never been booked."
+      },
+      "assets": {
+        "create": "Add assets that can be booked, such as equipment.",
+        "read": "View the list of assets.",
+        "update": "Edit an asset's details, or deactivate it so it can't be booked.",
+        "delete": "Delete assets that have never been booked."
+      },
+      "bookings": {
+        "create": "Request a room or asset. The request waits for approval. With “read”, they can also edit or cancel their own bookings.",
+        "read": "View everyone's bookings.",
+        "update": "Approve or reject requests and change anyone's booking. Their own bookings are confirmed immediately. Also needed to add rooms or assets to an event.",
+        "delete": "Permanently delete bookings, including other people's."
+      },
+      "events": {
+        "create": "Add events to the calendar. Adding rooms or assets to an event also needs Bookings “update”.",
+        "read": "View events on the calendar.",
+        "update": "Edit any event. Changing its rooms or assets also needs Bookings “update”.",
+        "delete": "Delete any event, along with its room and asset bookings."
+      },
+      "scheduling": {
+        "create": "Add service dates, services and serving roles, and assign people to serve.",
+        "read": "View the service schedule and who is serving.",
+        "update": "Edit the schedule, change who is serving, and ask people to confirm.",
+        "delete": "Remove service dates, services, serving roles and assignments."
+      },
+      "care_requests": {
+        "create": "Submit a prayer or care request for a member.",
+        "read": "View the prayer and care requests of members they can see.",
+        "update": "Edit, assign, close and reopen requests.",
+        "delete": "Permanently delete requests."
+      },
+      "journey": {
+        "create": "Record milestones and leadership assessments, enroll members in courses, and add them to a journey stage.",
+        "read": "View members' milestones, courses, assessments and journey stage.",
+        "update": "Change a member's course status, for example to completed.",
+        "delete": "Delete milestones and remove members from a journey stage they were added to by hand."
+      },
+      "courses": {
+        "create": "Add courses to the list.",
+        "read": "View the list of courses.",
+        "update": "Rename a course or change its type.",
+        "delete": "Delete courses that no one has enrolled in."
+      }
     }
   }
 }
