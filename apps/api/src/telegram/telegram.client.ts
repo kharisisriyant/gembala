@@ -7,7 +7,15 @@ export const TELEGRAM_MAX_TEXT = 4096
 
 export async function sendTelegramMessage(
   token: string,
-  params: { chatId: string; text: string; parseMode?: "HTML" | "Markdown"; buttonUrl?: string; buttonText?: string },
+  params: {
+    chatId: string
+    text: string
+    parseMode?: "HTML" | "Markdown"
+    buttonUrl?: string
+    buttonText?: string
+    // One row of buttons that come back to the webhook as a callback_query (data is at most 64 bytes).
+    callbackButtons?: { text: string; data: string }[]
+  },
 ): Promise<TelegramSendResult> {
   let res: Response
   try {
@@ -20,6 +28,9 @@ export async function sendTelegramMessage(
         disable_web_page_preview: true,
         ...(params.parseMode ? { parse_mode: params.parseMode } : {}),
         ...(params.buttonUrl ? { reply_markup: { inline_keyboard: [[{ text: params.buttonText ?? "Open", url: params.buttonUrl }]] } } : {}),
+        ...(params.callbackButtons
+          ? { reply_markup: { inline_keyboard: [params.callbackButtons.map((b) => ({ text: b.text, callback_data: b.data }))] } }
+          : {}),
       }),
     })
   } catch (err) {
@@ -39,6 +50,21 @@ export async function sendTelegramMessage(
     description: data.description ?? res.statusText,
     retryAfterMs: retryAfter ? retryAfter * 1000 : undefined,
   }
+}
+
+// Stops the spinner on a tapped button and takes the buttons away. Cosmetic, so
+// failures are ignored: the action itself is guarded by the agent.
+export async function closeTelegramButtons(token: string, query: { id: string; chatId: string; messageId: number }): Promise<void> {
+  const post = (method: string, body: object) =>
+    fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  await Promise.allSettled([
+    post("answerCallbackQuery", { callback_query_id: query.id }),
+    post("editMessageReplyMarkup", { chat_id: query.chatId, message_id: query.messageId, reply_markup: { inline_keyboard: [] } }),
+  ])
 }
 
 export const escapeTelegramHtml = (value: string) =>

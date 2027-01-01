@@ -1,6 +1,7 @@
-import { NotFoundException } from "@nestjs/common"
+import { BadRequestException, NotFoundException } from "@nestjs/common"
 import { addDays, todayInZone } from "@gembala/shared"
 import { TelegramAgentService, clampDays, systemPrompt } from "./telegram-agent.service"
+import { WRITE_TOOLS } from "./telegram-actions"
 import { TELEGRAM_TOOLS } from "./telegram-tools"
 import type { AuthContext } from "../authz/auth-context"
 
@@ -111,17 +112,11 @@ describe("TelegramAgentService.dispatchTool", () => {
     it.each([
       ["list_members", "members:read"],
       ["get_member", "members:read"],
-      ["add_member", "members:create"],
       ["list_groups", "groups:read"],
       ["list_sessions", "groups:read"],
-      ["create_group", "groups:create"],
-      ["update_group", "groups:update"],
-      ["log_session", "groups:update"],
       ["get_absence_report", "groups:read"],
       ["get_birthdays", "members:read"],
       ["list_care_requests", "care_requests:read"],
-      ["create_care_request", "care_requests:create"],
-      ["add_note", "members:update"],
     ])("%s requires %s", async (tool, permission) => {
       expect(await call(makeAuth(), tool)).toEqual({ error: `missing permission: ${permission}` })
       // Mocks return nothing useful; only the absence of a permission error matters.
@@ -135,65 +130,15 @@ describe("TelegramAgentService.dispatchTool", () => {
       }
     })
 
-    it("does not reach the service when the permission is missing", async () => {
-      await call(makeAuth(["members:read"]), "add_member", { name: "Budi", tags: ["youth"] })
+    it("never runs a write tool directly", async () => {
+      const args = { name: "Budi", tags: ["youth"] }
+      expect(await call(makeAuth([], true), "add_member", args)).toEqual({ error: "Unknown tool add_member" })
       expect(members.create).not.toHaveBeenCalled()
     })
 
     it("refuses unknown tools, even for a system admin", async () => {
       expect(await call(makeAuth([], true), "drop_tables")).toEqual({ error: "Unknown tool drop_tables" })
       expect(await call(makeAuth([], true), "constructor")).toEqual({ error: "Unknown tool constructor" })
-    })
-  })
-
-  describe("log_session", () => {
-    it("maps excused entries and passes present ids through", async () => {
-      attendance.logSession.mockResolvedValue({ id: "s-1" })
-      await call(leader, "log_session", {
-        group_id: GROUP_1,
-        date: "2026-11-14",
-        topic: "Psalm 23",
-        present_member_ids: [MEMBER_A],
-        excused: [{ member_id: MEMBER_B, reason: " sick " }, { member_id: MEMBER_C }],
-      })
-      expect(attendance.logSession).toHaveBeenCalledWith(leader, GROUP_1, {
-        date: "2026-11-14",
-        topic: "Psalm 23",
-        prayerNotes: "",
-        presentIds: [MEMBER_A],
-        excused: [
-          { memberId: MEMBER_B, reason: "sick" },
-          { memberId: MEMBER_C, reason: "" },
-        ],
-      })
-    })
-
-    it("defaults excused to an empty list", async () => {
-      attendance.logSession.mockResolvedValue({ id: "s-1" })
-      await call(leader, "log_session", { group_id: GROUP_1, date: "2026-11-14", present_member_ids: [MEMBER_A] })
-      expect(attendance.logSession.mock.calls[0][2].excused).toEqual([])
-    })
-
-    it("rejects an excused entry without a valid member id before calling the service", async () => {
-      const res = await call(leader, "log_session", {
-        group_id: GROUP_1,
-        date: "2026-11-14",
-        present_member_ids: [],
-        excused: [{ reason: "sick" }],
-      })
-      expect(res.error).toMatch(/invalid arguments: excused\.0\.memberId/)
-      expect(attendance.logSession).not.toHaveBeenCalled()
-    })
-
-    it("returns the service's both-present-and-excused error to the model", async () => {
-      attendance.logSession.mockRejectedValue(new Error("a member cannot be both present and excused"))
-      const res = await call(leader, "log_session", {
-        group_id: GROUP_1,
-        date: "2026-11-14",
-        present_member_ids: [MEMBER_A],
-        excused: [{ member_id: MEMBER_A }],
-      })
-      expect(res).toEqual({ error: "a member cannot be both present and excused" })
     })
   })
 
@@ -375,73 +320,6 @@ describe("TelegramAgentService.dispatchTool", () => {
       expect(res).toEqual({ total: 0, shown: 0, requests: [] })
     })
   })
-
-  describe("create_care_request", () => {
-    it("creates through the service with the shared create schema", async () => {
-      care.create.mockResolvedValue(careResponse())
-      const res = await call(leader, "create_care_request", {
-        member_id: MEMBER_A,
-        type: "prayer",
-        body: "  Pray for his mother's surgery  ",
-        due_at: "2026-11-20",
-      })
-      expect(care.create).toHaveBeenCalledWith(leader, {
-        memberId: MEMBER_A,
-        type: "prayer",
-        body: "Pray for his mother's surgery",
-        dueAt: "2026-11-20",
-      })
-      expect(res).toMatchObject({ id: "req-1", memberName: "Andi", owner: "Leader" })
-    })
-
-    it("leaves the due date to the service default when omitted", async () => {
-      care.create.mockResolvedValue(careResponse())
-      await call(leader, "create_care_request", { member_id: MEMBER_A, type: "care", body: "Hospital visit" })
-      expect(care.create.mock.calls[0][1]).toEqual({ memberId: MEMBER_A, type: "care", body: "Hospital visit" })
-    })
-
-    it("rejects a member name instead of a UUID, an empty body and a bad type", async () => {
-      const res = await call(leader, "create_care_request", { member_id: "Andi", type: "visit", body: " " })
-      expect(res.error).toMatch(/memberId: Invalid uuid/)
-      expect(res.error).toMatch(/type: /)
-      expect(res.error).toMatch(/body: body is required/)
-      expect(care.create).not.toHaveBeenCalled()
-    })
-
-    it("requires care_requests:create", async () => {
-      const readOnly = makeAuth(["members:read", "care_requests:read"])
-      const res = await call(readOnly, "create_care_request", { member_id: MEMBER_A, type: "prayer", body: "x" })
-      expect(res).toEqual({ error: "missing permission: care_requests:create" })
-      expect(care.create).not.toHaveBeenCalled()
-    })
-
-    it("returns the service's out-of-scope error to the model", async () => {
-      care.create.mockRejectedValue(new NotFoundException("member not found"))
-      const res = await call(leader, "create_care_request", { member_id: MEMBER_C, type: "prayer", body: "x" })
-      expect(res).toEqual({ error: "member not found" })
-    })
-  })
-
-  describe("add_note", () => {
-    it("saves the note as the caller with source telegram and does not echo the body", async () => {
-      notes.create.mockResolvedValue({ id: "note-1", memberId: MEMBER_A, body: "Called him", createdAt: "2026-11-15T03:00:00.000Z" })
-      const res = await call(leader, "add_note", { member_id: MEMBER_A, body: "Called him" })
-      expect(notes.create).toHaveBeenCalledWith(leader, MEMBER_A, "Called him", "telegram")
-      expect(res).toEqual({ id: "note-1", memberId: MEMBER_A, createdAt: "2026-11-15T03:00:00.000Z" })
-    })
-
-    it("rejects a member name instead of a UUID", async () => {
-      const res = await call(leader, "add_note", { member_id: "Andi", body: "x" })
-      expect(res.error).toMatch(/member_id/)
-      expect(notes.create).not.toHaveBeenCalled()
-    })
-
-    it("returns the service's permission and scope errors to the model", async () => {
-      notes.create.mockRejectedValue(new NotFoundException("member not found"))
-      const res = await call(leader, "add_note", { member_id: MEMBER_C, body: "x" })
-      expect(res).toEqual({ error: "member not found" })
-    })
-  })
 })
 
 describe("TelegramAgentService.processMessage", () => {
@@ -458,7 +336,7 @@ describe("TelegramAgentService.processMessage", () => {
 
   it("says the assistant isn't configured and keeps no history", async () => {
     gateway.complete.mockResolvedValue({ ok: false, reason: "not_configured" })
-    expect(await agent.processMessage(auth, "chat-1", "hi")).toBe("The AI assistant isn't configured yet.")
+    expect((await agent.processMessage(auth, "chat-1", "hi")).text).toBe("The AI assistant isn't configured yet.")
 
     gateway.complete.mockResolvedValue({ ok: true, message: { role: "assistant", content: "Hello" } })
     await agent.processMessage(auth, "chat-1", "again")
@@ -477,7 +355,7 @@ describe("TelegramAgentService.processMessage", () => {
 
   it("apologises when every model failed", async () => {
     gateway.complete.mockResolvedValue({ ok: false, reason: "all_failed" })
-    expect(await agent.processMessage(auth, "chat-1", "hi")).toBe("Sorry, something went wrong. Please try again.")
+    expect((await agent.processMessage(auth, "chat-1", "hi")).text).toBe("Sorry, something went wrong. Please try again.")
   })
 
   it("runs the tool loop through the gateway, attributing each call to the org and user", async () => {
@@ -488,12 +366,240 @@ describe("TelegramAgentService.processMessage", () => {
       })
       .mockResolvedValueOnce({ ok: true, message: { role: "assistant", content: "No members found." } })
 
-    expect(await agent.processMessage(auth, "chat-1", "who?")).toBe("No members found.")
+    expect((await agent.processMessage(auth, "chat-1", "who?")).text).toBe("No members found.")
     expect(gateway.complete).toHaveBeenCalledTimes(2)
     for (const call of gateway.complete.mock.calls) {
       expect(call[1]).toEqual({ orgId: "org-1", userId: "user-1", feature: "telegram" })
       expect(call[0].tools).toBe(TELEGRAM_TOOLS)
     }
     expect(gateway.complete.mock.calls[1][0].messages.at(-1)).toMatchObject({ role: "tool", tool_call_id: "t1" })
+  })
+})
+
+describe("TelegramAgentService confirmations", () => {
+  const CHAT = "chat-1"
+  const writer = makeAuth(["members:read", "members:create", "members:update", "groups:create", "groups:update", "care_requests:create"])
+  const group = {
+    id: GROUP_1,
+    name: "Youth A",
+    leader: { id: MEMBER_A, name: "Andi" },
+    scopeTag: "youth",
+    members: [
+      { id: MEMBER_A, name: "Andi" },
+      { id: MEMBER_B, name: "Budi" },
+      { id: MEMBER_C, name: "Citra" },
+    ],
+  }
+  const sessionArgs = {
+    group_id: GROUP_1,
+    date: "2026-11-14",
+    topic: "Psalm 23",
+    present_member_ids: [MEMBER_A],
+    excused: [{ member_id: MEMBER_B, reason: " sick " }],
+  }
+
+  let gateway: { complete: jest.Mock }
+  let members: { create: jest.Mock; orgMembersWithTags: jest.Mock }
+  let groups: { list: jest.Mock; create: jest.Mock; update: jest.Mock }
+  let attendance: { logSession: jest.Mock }
+  let notes: { create: jest.Mock }
+  let care: { create: jest.Mock }
+  let agent: TelegramAgentService
+
+  // One user message in which the model makes these tool calls, then answers.
+  const ask = (calls: [string, unknown][], auth = writer) => {
+    gateway.complete
+      .mockResolvedValueOnce({
+        ok: true,
+        message: {
+          role: "assistant",
+          content: null,
+          tool_calls: calls.map(([name, args], i) => ({ id: `t${i}`, type: "function", function: { name, arguments: JSON.stringify(args) } })),
+        },
+      })
+      .mockResolvedValueOnce({ ok: true, message: { role: "assistant", content: "Please check." } })
+    return agent.processMessage(auth, CHAT, "do it")
+  }
+  const toolResult = () => JSON.parse(gateway.complete.mock.calls.at(-1)[0].messages.at(-1).content)
+
+  beforeEach(() => {
+    gateway = { complete: jest.fn() }
+    members = {
+      create: jest.fn().mockResolvedValue({ id: "m-new" }),
+      orgMembersWithTags: jest.fn().mockResolvedValue([
+        { id: MEMBER_A, name: "Andi", tags: ["youth"] },
+        { id: MEMBER_B, name: "Budi", tags: ["youth"] },
+        // Outside the caller's scope.
+        { id: MEMBER_C, name: "Citra", tags: ["other"] },
+      ]),
+    }
+    groups = {
+      list: jest.fn().mockResolvedValue([group]),
+      create: jest.fn().mockResolvedValue({ id: "g-new" }),
+      update: jest.fn().mockResolvedValue({ id: GROUP_1 }),
+    }
+    attendance = { logSession: jest.fn().mockResolvedValue({ id: "s-new" }) }
+    notes = { create: jest.fn().mockResolvedValue({ id: "n-new" }) }
+    care = { create: jest.fn().mockResolvedValue({ id: "c-new" }) }
+    const scope = { expandedScope: jest.fn(), memberVisible: (_s: unknown, tags: string[]) => !tags.includes("other") }
+    agent = new TelegramAgentService(
+      gateway as any,
+      members as any,
+      groups as any,
+      attendance as any,
+      scope as any,
+      notes as any,
+      { get: () => care } as any,
+    )
+  })
+
+  afterEach(() => jest.restoreAllMocks())
+
+  it("previews a session with names, including who will be absent, and saves only on Confirm", async () => {
+    const { text, confirmation } = await ask([["log_session", sessionArgs]])
+    expect(text).toBe("Please check.")
+    expect(confirmation!.text).toBe(
+      [
+        "Log session for Youth A",
+        "Date: 2026-11-14",
+        "Topic: Psalm 23",
+        "Present (1): Andi",
+        "Excused (1): Budi (sick)",
+        "Absent (1): Citra",
+      ].join("\n"),
+    )
+    expect(toolResult()).toMatchObject({ status: "awaiting_confirmation", saved: false })
+    expect(attendance.logSession).not.toHaveBeenCalled()
+
+    expect(await agent.resolveConfirmation(writer, CHAT, confirmation!.id, true)).toBe("✅ Saved: Log session for Youth A")
+    expect(attendance.logSession).toHaveBeenCalledWith(writer, GROUP_1, {
+      date: "2026-11-14",
+      topic: "Psalm 23",
+      prayerNotes: "",
+      presentIds: [MEMBER_A],
+      excused: [{ memberId: MEMBER_B, reason: "sick" }],
+    })
+  })
+
+  it("saves once when Confirm is tapped twice", async () => {
+    const { confirmation } = await ask([["log_session", sessionArgs]])
+    const replies = await Promise.all([1, 2].map(() => agent.resolveConfirmation(writer, CHAT, confirmation!.id, true)))
+    expect(attendance.logSession).toHaveBeenCalledTimes(1)
+    expect(replies[1]).toMatch(/expired or was replaced/)
+  })
+
+  it("saves nothing on Cancel, and Confirm no longer works", async () => {
+    const { confirmation } = await ask([["add_note", { member_id: MEMBER_A, body: "Called" }]])
+    expect(await agent.resolveConfirmation(writer, CHAT, confirmation!.id, false)).toBe("Cancelled. Nothing was saved.")
+    await agent.resolveConfirmation(writer, CHAT, confirmation!.id, true)
+    expect(notes.create).not.toHaveBeenCalled()
+  })
+
+  it("refuses a replaced, expired, or someone else's confirmation", async () => {
+    const note = (body: string): [string, unknown][] => [["add_note", { member_id: MEMBER_A, body }]]
+    const first = await ask(note("one"))
+    const second = await ask(note("two"))
+    expect(await agent.resolveConfirmation(writer, CHAT, first.confirmation!.id, true)).toMatch(/expired/)
+    expect(await agent.resolveConfirmation({ ...writer, userId: "user-2" }, CHAT, second.confirmation!.id, true)).toMatch(/expired/)
+
+    const third = await ask(note("three"))
+    const later = Date.now() + 11 * 60 * 1000
+    jest.spyOn(Date, "now").mockReturnValue(later)
+    expect(await agent.resolveConfirmation(writer, CHAT, third.confirmation!.id, true)).toMatch(/expired/)
+    expect(notes.create).not.toHaveBeenCalled()
+  })
+
+  it("checks permissions when staging and again when confirming", async () => {
+    const readOnly = makeAuth(["members:read", "groups:read"])
+    for (const tool of WRITE_TOOLS) {
+      expect((await ask([[tool, {}]], readOnly)).confirmation).toBeUndefined()
+      expect(toolResult().error).toMatch(/^missing permission: /)
+    }
+
+    const { confirmation } = await ask([["add_member", { name: "Dewi", tags: ["youth"] }]])
+    expect(await agent.resolveConfirmation(readOnly, CHAT, confirmation!.id, true)).toBe(
+      "⚠️ Not saved: Add member Dewi. missing permission: members:create",
+    )
+    expect(members.create).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["invalid arguments", "log_session", { ...sessionArgs, excused: [{ reason: "sick" }] }, /invalid arguments: excused\.0\.memberId/],
+    ["a member marked twice", "log_session", { ...sessionArgs, excused: [{ member_id: MEMBER_A }] }, /only be listed once/],
+    ["someone not on the roster", "log_session", { ...sessionArgs, present_member_ids: [GROUP_2] }, /not on the group's roster/],
+    ["an unknown group", "log_session", { ...sessionArgs, group_id: GROUP_2 }, /group not found/],
+    ["a name instead of an id", "add_note", { member_id: "Andi", body: "x" }, /member_id/],
+    ["a member outside the scope", "create_care_request", { member_id: MEMBER_C, type: "prayer", body: "x" }, /member not found/],
+    ["an empty update", "update_group", { group_id: GROUP_1 }, /nothing to change/],
+    ["a member without tags", "add_member", { name: "Dewi" }, /pick at least one tag/],
+  ])("returns %s to the model instead of asking the user", async (_label, tool, args, message) => {
+    expect((await ask([[tool, args]])).confirmation).toBeUndefined()
+    expect(toolResult().error).toMatch(message)
+  })
+
+  it("shows roster changes by name, even for members outside the scope", async () => {
+    const { confirmation } = await ask([["update_group", { group_id: GROUP_1, member_ids: [MEMBER_B], location: "" }]])
+    // The leader always stays on the roster, so only Citra leaves.
+    expect(confirmation!.text).toBe("Update group Youth A\nRemove from group: Citra\nLocation: (cleared)")
+    await agent.resolveConfirmation(writer, CHAT, confirmation!.id, true)
+    expect(groups.update).toHaveBeenCalledWith(writer, GROUP_1, { memberIds: [MEMBER_B], location: "" })
+  })
+
+  it("passes each other write through to its service", async () => {
+    const { confirmation } = await ask([
+      ["add_member", { name: "Dewi", phone: "0812", tags: ["youth"] }],
+      ["create_group", { name: "Youth C", leader_id: MEMBER_A, scope_tag: "youth", member_ids: [MEMBER_B] }],
+      ["create_care_request", { member_id: MEMBER_A, type: "prayer", body: " Surgery ", due_at: "2026-11-20" }],
+      ["add_note", { member_id: MEMBER_B, body: " Called him " }],
+    ])
+    expect(confirmation!.text).toContain("Members (2): Andi, Budi")
+    expect((await agent.resolveConfirmation(writer, CHAT, confirmation!.id, true)).split("\n")).toEqual([
+      "✅ Saved: Add member Dewi",
+      "✅ Saved: Create group Youth C",
+      "✅ Saved: Record prayer request for Andi",
+      "✅ Saved: Save private note about Budi",
+    ])
+    expect(members.create).toHaveBeenCalledWith(writer, expect.objectContaining({ name: "Dewi", phone: "0812", tags: ["youth"], status: "active" }))
+    expect(groups.create).toHaveBeenCalledWith(writer, expect.objectContaining({ leaderId: MEMBER_A, memberIds: [MEMBER_B] }))
+    expect(care.create).toHaveBeenCalledWith(writer, { memberId: MEMBER_A, type: "prayer", body: "Surgery", dueAt: "2026-11-20" })
+    expect(notes.create).toHaveBeenCalledWith(writer, MEMBER_B, "Called him", "telegram")
+  })
+
+  it("stages a repeated identical call once", async () => {
+    const note: [string, unknown] = ["add_note", { member_id: MEMBER_A, body: "x" }]
+    const { confirmation } = await ask([note, note])
+    await agent.resolveConfirmation(writer, CHAT, confirmation!.id, true)
+    expect(notes.create).toHaveBeenCalledTimes(1)
+  })
+
+  it("reports domain errors but hides unexpected ones", async () => {
+    attendance.logSession.mockRejectedValueOnce(new BadRequestException("roster changed"))
+    const a = await ask([["log_session", sessionArgs]])
+    expect(await agent.resolveConfirmation(writer, CHAT, a.confirmation!.id, true)).toMatch(/Not saved: .* roster changed$/)
+
+    const error = jest.spyOn((agent as any).logger, "error").mockImplementation()
+    attendance.logSession.mockRejectedValueOnce(new Error("Failed query: insert into sessions"))
+    const b = await ask([["log_session", sessionArgs]])
+    expect(await agent.resolveConfirmation(writer, CHAT, b.confirmation!.id, true)).toMatch(/Something went wrong/)
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("Failed query"))
+  })
+
+  it("drops staged writes when the model fails before finishing", async () => {
+    gateway.complete
+      .mockResolvedValueOnce({
+        ok: true,
+        message: { role: "assistant", content: null, tool_calls: [{ id: "t", type: "function", function: { name: "log_session", arguments: JSON.stringify(sessionArgs) } }] },
+      })
+      .mockResolvedValueOnce({ ok: false, reason: "all_failed" })
+    expect(await agent.processMessage(writer, CHAT, "x")).toEqual({ text: "Sorry, something went wrong. Please try again." })
+  })
+
+  it("tells the model the outcome and the new id in the next message", async () => {
+    const { confirmation } = await ask([["add_member", { name: "Dewi", tags: ["youth"] }]])
+    await agent.resolveConfirmation(writer, CHAT, confirmation!.id, true)
+    gateway.complete.mockResolvedValueOnce({ ok: true, message: { role: "assistant", content: "ok" } })
+    await agent.processMessage(writer, CHAT, "now add her to Youth A")
+    const messages = gateway.complete.mock.calls.at(-1)[0].messages
+    expect(messages.at(-2).content).toBe("Saved: Add member Dewi (id m-new)")
   })
 })

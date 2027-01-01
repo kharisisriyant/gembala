@@ -35,7 +35,7 @@ describe("TelegramService", () => {
     links = makeRepo()
     config = { get: jest.fn() } as any
     authContext = { load: jest.fn() } as any
-    agent = { processMessage: jest.fn() } as any
+    agent = { processMessage: jest.fn(), resolveConfirmation: jest.fn() } as any
     service = new TelegramService(links, config, authContext, agent)
   })
 
@@ -125,7 +125,7 @@ describe("TelegramService", () => {
     it("replies to a linked chat with whatever the agent answers", async () => {
       links.findActiveLinkByChatId.mockResolvedValue({ userId: "u1" } as any)
       authContext.load.mockResolvedValue({ userId: "u1" } as any)
-      agent.processMessage.mockResolvedValue("The AI assistant isn't configured yet.")
+      agent.processMessage.mockResolvedValue({ text: "The AI assistant isn't configured yet." })
 
       await service.handleUpdate({ message: { text: "hello", chat: { id: 42, type: "private" } } })
 
@@ -144,7 +144,7 @@ describe("TelegramService", () => {
       const ask = async (answer: string) => {
         links.findActiveLinkByChatId.mockResolvedValue({ userId: "u1" } as any)
         authContext.load.mockResolvedValue({ userId: "u1" } as any)
-        agent.processMessage.mockResolvedValue(answer)
+        agent.processMessage.mockResolvedValue({ text: answer })
         await service.handleUpdate({ message: { text: "hello", chat: { id: 42, type: "private" } } })
       }
 
@@ -175,6 +175,56 @@ describe("TelegramService", () => {
         await ask("hi")
         expect(sent).toHaveLength(1)
         expect(warn).toHaveBeenCalledWith("reply to chat 42 failed: HTTP 502 Bad Gateway")
+      })
+    })
+
+    describe("confirmation buttons", () => {
+      const tap = (data: string, type = "private") =>
+        service.handleUpdate({ callback_query: { id: "q1", data, message: { message_id: 9, chat: { id: 42, type } } } })
+
+      beforeEach(() => {
+        links.findActiveLinkByChatId.mockResolvedValue({ userId: "u1" } as any)
+        authContext.load.mockResolvedValue({ userId: "u1" } as any)
+        agent.resolveConfirmation.mockResolvedValue("✅ Saved: x")
+      })
+
+      it("sends the preview as plain text with Confirm and Cancel", async () => {
+        agent.processMessage.mockResolvedValue({ text: "Please check.", confirmation: { id: "ab12", text: "Add member a_b" } })
+        await service.handleUpdate({ message: { text: "add", chat: { id: 42, type: "private" } } })
+        expect(sent).toHaveLength(2)
+        expect(sent[1]).not.toHaveProperty("parse_mode")
+        expect(sent[1]).toMatchObject({
+          text: "Add member a_b",
+          reply_markup: {
+            inline_keyboard: [[{ callback_data: "confirm:ab12" }, { callback_data: "cancel:ab12" }]],
+          },
+        })
+      })
+
+      it("puts the buttons only under the last part of a long preview", async () => {
+        agent.processMessage.mockResolvedValue({ text: "Please check.", confirmation: { id: "ab12", text: "x".repeat(5000) } })
+        await service.handleUpdate({ message: { text: "add", chat: { id: 42, type: "private" } } })
+        expect(sent.map((m) => Boolean(m.reply_markup))).toEqual([false, false, true])
+      })
+
+      it.each([
+        ["confirm", true],
+        ["cancel", false],
+      ])("%s removes the buttons, resolves with fresh access and reports back", async (verb, confirmed) => {
+        await tap(`${verb}:ab12`)
+        expect(authContext.load).toHaveBeenCalledWith("u1")
+        expect(agent.resolveConfirmation).toHaveBeenCalledWith({ userId: "u1" }, "42", "ab12", confirmed)
+        expect(sent).toContainEqual({ callback_query_id: "q1" })
+        expect(sent).toContainEqual({ chat_id: "42", message_id: 9, reply_markup: { inline_keyboard: [] } })
+        expect(sent.at(-1)).toMatchObject({ text: "✅ Saved: x" })
+      })
+
+      it("does nothing for an unlinked chat, a group chat or unknown data", async () => {
+        await tap("confirm:ab12", "group")
+        await tap("something:else")
+        links.findActiveLinkByChatId.mockResolvedValue(undefined as any)
+        await tap("confirm:ab12")
+        expect(agent.resolveConfirmation).not.toHaveBeenCalled()
       })
     })
 

@@ -46,7 +46,7 @@ export const TELEGRAM_TOOLS: TelegramToolDef[] = [
     function: {
       name: "add_member",
       description:
-        "Add a new member to the org. Confirm name, email/phone, and tags with the user before calling.",
+        "Add a new member to the org. Shows the user a preview to confirm.",
       parameters: {
         type: "object",
         required: ["name", "tags"],
@@ -97,7 +97,7 @@ export const TELEGRAM_TOOLS: TelegramToolDef[] = [
     function: {
       name: "create_group",
       description:
-        "Create a new small group. Look up the leader and member ids first via list_members. Confirm the name, leader, and roster with the user before calling.",
+        "Create a new small group. Look up the leader and member ids first via list_members. Shows the user a preview to confirm.",
       parameters: {
         type: "object",
         required: ["name", "leader_id", "scope_tag"],
@@ -121,7 +121,7 @@ export const TELEGRAM_TOOLS: TelegramToolDef[] = [
     function: {
       name: "update_group",
       description:
-        "Update an existing small group. Only include fields that are changing. Confirm the changes with the user before calling.",
+        "Update an existing small group. Only include fields that are changing. Shows the user a preview to confirm.",
       parameters: {
         type: "object",
         required: ["group_id"],
@@ -150,7 +150,7 @@ export const TELEGRAM_TOOLS: TelegramToolDef[] = [
         "A member who could not come for a reason the leader gives (\"izin\", \"sakit\", \"excused — sick\", " +
         "\"out of town\") goes in `excused` with that reason, not in present_member_ids; anyone not mentioned is absent. " +
         "Excused sessions do not count toward the absence follow-up list. " +
-        "Confirm the present and excused lists with the user before calling.",
+        "Shows the user a preview to confirm.",
       parameters: {
         type: "object",
         required: ["group_id", "date", "present_member_ids"],
@@ -240,8 +240,8 @@ export const TELEGRAM_TOOLS: TelegramToolDef[] = [
       name: "create_care_request",
       description:
         "Record a prayer or care request about a member. The member must be resolved to a UUID first via list_members " +
-        "or get_member; if the name is ambiguous, ask which one. Confirm the member, the type, and the request text with " +
-        "the user before calling. The caller becomes the owner; the due date defaults to 7 days from today.",
+        "or get_member; if the name is ambiguous, ask which one. Shows the user a preview to confirm. " +
+        "The caller becomes the owner; the due date defaults to 7 days from today.",
       parameters: {
         type: "object",
         required: ["member_id", "type", "body"],
@@ -261,7 +261,7 @@ export const TELEGRAM_TOOLS: TelegramToolDef[] = [
       description:
         "Save a private pastoral note about a member, e.g. after a call or visit. Only the leader who wrote it and church " +
         "admins can read it. The member must be resolved to a UUID first via list_members or get_member; if the name is " +
-        "ambiguous, ask which one. Confirm the member and the note text with the user before calling. Notes cannot be " +
+        "ambiguous, ask which one. Shows the user a preview to confirm. Notes cannot be " +
         "read back through this assistant.",
       parameters: {
         type: "object",

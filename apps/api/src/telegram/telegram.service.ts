@@ -2,7 +2,7 @@ import { Injectable, Logger, type OnModuleInit } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { randomBytes } from "node:crypto"
 import type { TelegramLinkStatusResponse } from "@gembala/shared"
-import { sendTelegramMessage, splitTelegramText, type TelegramSendResult } from "./telegram.client"
+import { closeTelegramButtons, sendTelegramMessage, splitTelegramText, type TelegramSendResult } from "./telegram.client"
 import type { AuthContext } from "../authz/auth-context"
 import { AuthContextService } from "../authz/auth-context.service"
 import { TelegramAgentService } from "./telegram-agent.service"
@@ -18,7 +18,14 @@ export type TelegramUpdate = {
     chat: { id: number; type?: string }
     from?: { username?: string }
   }
+  callback_query?: {
+    id: string
+    data?: string
+    message?: { message_id: number; chat: { id: number; type?: string } }
+  }
 }
+
+type ReplyOptions = { markdown?: boolean; buttons?: { text: string; data: string }[] }
 
 @Injectable()
 export class TelegramService implements OnModuleInit {
@@ -93,6 +100,8 @@ export class TelegramService implements OnModuleInit {
   }
 
   async handleUpdate(update: TelegramUpdate): Promise<void> {
+    if (update.callback_query) return this.handleButton(update.callback_query)
+
     const message = update.message
     if (!message?.text) return
 
@@ -127,24 +136,53 @@ export class TelegramService implements OnModuleInit {
   }
 
   private async handleFreeText(chatId: string, text: string): Promise<void> {
-    const link = await this.links.findActiveLinkByChatId(chatId)
+    const auth = await this.authForChat(chatId)
+    if (!auth) return
 
+    const { text: answer, confirmation } = await this.agent.processMessage(auth, chatId, text)
+    await this.reply(chatId, answer, { markdown: true })
+    if (confirmation) {
+      // Plain text: the preview holds names and notes exactly as they will be saved.
+      await this.reply(chatId, confirmation.text, {
+        buttons: [
+          { text: "✅ Confirm", data: `confirm:${confirmation.id}` },
+          { text: "❌ Cancel", data: `cancel:${confirmation.id}` },
+        ],
+      })
+    }
+  }
+
+  // Confirm/Cancel under a preview.
+  private async handleButton(query: NonNullable<TelegramUpdate["callback_query"]>): Promise<void> {
+    if (!this.token || !query.message) return
+    const { chat, message_id: messageId } = query.message
+    if (chat.type && chat.type !== "private") return
+    const match = /^(confirm|cancel):([0-9a-f]+)$/.exec(query.data ?? "")
+    if (!match) return
+
+    const chatId = String(chat.id)
+    await closeTelegramButtons(this.token, { id: query.id, chatId, messageId })
+    const auth = await this.authForChat(chatId)
+    if (!auth) return
+    await this.reply(chatId, await this.agent.resolveConfirmation(auth, chatId, match[2], match[1] === "confirm"))
+  }
+
+  // The linked user's current access, or undefined after telling the chat why not.
+  private async authForChat(chatId: string): Promise<AuthContext | undefined> {
+    const link = await this.links.findActiveLinkByChatId(chatId)
     if (!link) {
       await this.reply(
         chatId,
         "Your Telegram account isn't linked yet. Send /link <code> from the Integrations page to connect it.",
       )
-      return
+      return undefined
     }
-
     const auth = await this.authContext.load(link.userId)
     if (!auth) {
       await this.reply(chatId, "Sorry, something went wrong. Please try again.")
-      return
+      return undefined
     }
-
-    const reply = await this.agent.processMessage(auth, chatId, text)
-    await this.reply(chatId, reply, { markdown: true })
+    return auth
   }
 
   private async createCode(userId: string) {
@@ -214,12 +252,15 @@ export class TelegramService implements OnModuleInit {
     return { kind: "permanent", code: String(res.status) }
   }
 
-  private async reply(chatId: string, text: string, opts?: { markdown?: boolean }): Promise<void> {
+  private async reply(chatId: string, text: string, opts: ReplyOptions = {}): Promise<void> {
     if (!this.token) return
-    for (const part of splitTelegramText(text)) {
-      let res = await this.sendReply(chatId, part, opts?.markdown)
+    const parts = splitTelegramText(text)
+    for (const [i, part] of parts.entries()) {
+      // Buttons go under the last part, once everything above them was delivered.
+      const buttons = i === parts.length - 1 ? opts.buttons : undefined
+      let res = await this.sendReply(chatId, part, { ...opts, buttons })
       // 400 usually means the model wrote Markdown Telegram can't parse; the words still matter.
-      if (!res.ok && res.status === 400 && opts?.markdown) res = await this.sendReply(chatId, part)
+      if (!res.ok && res.status === 400 && opts.markdown) res = await this.sendReply(chatId, part, { buttons })
       if (!res.ok) {
         this.logger.warn(`reply to chat ${chatId} failed: HTTP ${res.status} ${res.description}`)
         return
@@ -229,8 +270,13 @@ export class TelegramService implements OnModuleInit {
 
   // Waits out one rate limit. Other failures are not retried: after a network
   // error the message may already have arrived.
-  private async sendReply(chatId: string, text: string, markdown = false): Promise<TelegramSendResult> {
-    const message = { chatId, text, ...(markdown ? { parseMode: "Markdown" as const } : {}) }
+  private async sendReply(chatId: string, text: string, opts: ReplyOptions): Promise<TelegramSendResult> {
+    const message = {
+      chatId,
+      text,
+      ...(opts.markdown ? { parseMode: "Markdown" as const } : {}),
+      ...(opts.buttons ? { callbackButtons: opts.buttons } : {}),
+    }
     const res = await sendTelegramMessage(this.token!, message)
     if (res.ok || res.status !== 429 || (res.retryAfterMs ?? 0) > REPLY_MAX_RETRY_WAIT_MS) return res
     await sleep(res.retryAfterMs ?? 1_000)

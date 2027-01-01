@@ -1,13 +1,12 @@
-import { ForbiddenException, Injectable } from "@nestjs/common"
+import { ForbiddenException, HttpException, Injectable, Logger } from "@nestjs/common"
 import { ModuleRef } from "@nestjs/core"
+import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import {
   APP_TIME_ZONE,
-  careRequestCreateSchema,
   careRequestStatusSchema,
   careRequestTypeSchema,
   permissionKey,
-  sessionCreateSchema,
   todayInZone,
   type CareRequestResponse,
   type PermissionAction,
@@ -24,10 +23,12 @@ import { PastoralNotesService } from "../pastoral-notes/pastoral-notes.service"
 import { ABSENCE_THRESHOLD, absenceItems, birthdaysWithin } from "../attention/attention"
 import { LlmGateway } from "../llm/llm-gateway"
 import type { ChatMessage } from "../llm/llm.types"
+import { describeAction, isWriteTool, parseArgs, parseWriteAction, type WriteAction } from "./telegram-actions"
 import { TELEGRAM_TOOLS } from "./telegram-tools"
 
 const HISTORY_LIMIT = 20 // last 10 user/assistant turns
 const MAX_TOOL_ROUNDS = 6
+const PENDING_TTL_MS = 10 * 60 * 1000
 
 const BIRTHDAY_DEFAULT_DAYS = 7
 const BIRTHDAY_MAX_DAYS = 60
@@ -46,7 +47,10 @@ const SYSTEM_PROMPT = `You are gembala's assistant for church leaders, reachable
 - List prayer and care requests, and record a new one for a member
 - Save a private pastoral note about a member (add_note); only the leader and church admins can read it
 
-Confirm the details with the user before calling add_member, log_session, create_group, update_group, create_care_request, or add_note.
+add_member, log_session, create_group, update_group, create_care_request and add_note do not save anything by themselves: each call shows the user a preview with Confirm and Cancel buttons, and it is saved only when they tap Confirm.
+Call them as soon as you have the details; don't ask for confirmation in text first. Afterwards reply with one short sentence asking the user to check the preview, and never say it is saved.
+If the user confirms by typing instead, ask them to tap Confirm. If they want changes, call the tool again with everything corrected: a new preview replaces the old one.
+If a step needs the id of something not saved yet, wait until the user has confirmed it.
 When logging a session, a member the leader says was "izin", sick or away for a reason is excused (put the reason in excused), not absent.
 If a tool returns an error saying a permission is missing, tell the user their role doesn't allow that.
 For ambiguous member or group names, list the matches and ask which one.
@@ -80,11 +84,22 @@ const TOOL_PERMISSIONS: Record<string, [PermissionResource, PermissionAction] | 
 const NOT_CONFIGURED_REPLY = "The AI assistant isn't configured yet."
 const FAILED_REPLY = "Sorry, something went wrong. Please try again."
 
+const EXPIRED_REPLY = "That request has expired or was replaced. Nothing was saved. Please ask me again."
+const CANCELLED_REPLY = "Cancelled. Nothing was saved."
+
+export type AgentReply = { text: string; confirmation?: { id: string; text: string } }
+type StagedAction = { action: WriteAction; preview: string }
+type PendingConfirmation = { id: string; userId: string; orgId: string; expiresAt: number; staged: StagedAction[] }
+
 type ChatTurn = { role: "user" | "assistant"; content: string }
 
 @Injectable()
 export class TelegramAgentService {
+  private readonly logger = new Logger("TelegramAgent")
   private readonly history = new Map<string, ChatTurn[]>()
+  // At most one per chat. Kept in memory like the history: after a restart the
+  // buttons answer "expired" and nothing is written.
+  private readonly pending = new Map<string, PendingConfirmation>()
 
   constructor(
     private readonly llm: LlmGateway,
@@ -98,7 +113,7 @@ export class TelegramAgentService {
     private readonly moduleRef: ModuleRef,
   ) {}
 
-  async processMessage(auth: AuthContext, chatId: string, userText: string): Promise<string> {
+  async processMessage(auth: AuthContext, chatId: string, userText: string): Promise<AgentReply> {
     const history = this.history.get(chatId) ?? []
     const messages: ChatMessage[] = [
       { role: "system", content: systemPrompt() },
@@ -107,34 +122,126 @@ export class TelegramAgentService {
     ]
 
     let reply = "Sorry, I couldn't process that."
+    let finished = false
+    const staged: StagedAction[] = []
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const result = await this.llm.complete(
         { messages, tools: TELEGRAM_TOOLS },
         { orgId: auth.orgId, userId: auth.userId, feature: "telegram" },
       )
-      if (!result.ok) return result.reason === "not_configured" ? NOT_CONFIGURED_REPLY : FAILED_REPLY
+      if (!result.ok) return { text: result.reason === "not_configured" ? NOT_CONFIGURED_REPLY : FAILED_REPLY }
       const { message } = result
 
       if (!message.tool_calls || message.tool_calls.length === 0) {
-        reply = message.content ?? reply
+        reply = message.content || (staged.length > 0 ? "Please check the details below." : reply)
+        finished = true
         break
       }
 
       messages.push({ role: "assistant", content: message.content, tool_calls: message.tool_calls })
 
       for (const call of message.tool_calls) {
-        const result = await this.dispatchTool(auth, call.function.name, call.function.arguments)
+        const { name, arguments: args } = call.function
+        const result = isWriteTool(name) ? await this.stageWrite(auth, name, args, staged) : await this.dispatchTool(auth, name, args)
         messages.push({ role: "tool", tool_call_id: call.id, content: result })
       }
     }
 
-    history.push({ role: "user", content: userText })
-    history.push({ role: "assistant", content: reply })
+    // Drop staged writes if the model never finished its turn.
+    const confirmation = finished && staged.length > 0 ? this.openConfirmation(auth, chatId, staged) : undefined
+    this.remember(chatId, userText, confirmation ? `${reply}\n\n${confirmation.text}` : reply)
+    return confirmation ? { text: reply, confirmation } : { text: reply }
+  }
+
+  // Runs or drops what the user was shown. The entry is removed before the first
+  // await, so a double tap or a webhook retry can't save twice.
+  async resolveConfirmation(auth: AuthContext, chatId: string, id: string, confirmed: boolean): Promise<string> {
+    const pending = this.pending.get(chatId)
+    if (!pending || pending.id !== id) return EXPIRED_REPLY
+    this.pending.delete(chatId)
+    if (pending.expiresAt <= Date.now() || pending.userId !== auth.userId || pending.orgId !== auth.orgId) return EXPIRED_REPLY
+
+    if (!confirmed) {
+      this.remember(chatId, "[tapped Cancel]", CANCELLED_REPLY)
+      return CANCELLED_REPLY
+    }
+
+    const shown: string[] = []
+    const remembered: string[] = []
+    for (const { action, preview } of pending.staged) {
+      const title = preview.split("\n", 1)[0]
+      try {
+        // Permissions are checked again: they may have changed since the preview.
+        this.requireToolPermission(auth, action.tool)
+        const saved = await this.executeWrite(auth, action)
+        shown.push(`✅ Saved: ${title}`)
+        // The id lets the model refer to the new record in the next message.
+        remembered.push(`Saved: ${title} (id ${saved.id})`)
+      } catch (err) {
+        // Domain errors are written for users; anything else (e.g. a database error) is only logged.
+        const expected = err instanceof HttpException
+        if (!expected) this.logger.error(`${action.tool} failed: ${errorMessage(err)}`)
+        const line = `⚠️ Not saved: ${title}. ${expected ? err.message : "Something went wrong, please try again."}`
+        shown.push(line)
+        remembered.push(line)
+      }
+    }
+    this.remember(chatId, "[tapped Confirm]", remembered.join("\n"))
+    return shown.join("\n")
+  }
+
+  private openConfirmation(auth: AuthContext, chatId: string, staged: StagedAction[]): { id: string; text: string } {
+    const id = randomBytes(8).toString("hex")
+    this.pending.set(chatId, { id, userId: auth.userId, orgId: auth.orgId, expiresAt: Date.now() + PENDING_TTL_MS, staged })
+    return { id, text: staged.map((s) => s.preview).join("\n\n") }
+  }
+
+  private remember(chatId: string, userText: string, reply: string): void {
+    const history = this.history.get(chatId) ?? []
+    history.push({ role: "user", content: userText }, { role: "assistant", content: reply })
     if (history.length > HISTORY_LIMIT) history.splice(0, history.length - HISTORY_LIMIT)
     this.history.set(chatId, history)
+  }
 
-    return reply
+  // Validates a write and adds its preview; nothing is saved here.
+  private async stageWrite(auth: AuthContext, name: WriteAction["tool"], argsJson: string, staged: StagedAction[]): Promise<string> {
+    try {
+      this.requireToolPermission(auth, name)
+      const action = parseWriteAction(name, JSON.parse(argsJson || "{}"))
+      const preview = describeAction(action, {
+        members: await this.visibleMembers(auth),
+        groups: action.tool === "update_group" || action.tool === "log_session" ? await this.groups.list(auth) : [],
+      })
+      // The model may repeat a call; the user should still save it once.
+      if (!staged.some((s) => JSON.stringify(s.action) === JSON.stringify(action))) staged.push({ action, preview })
+      return JSON.stringify({ status: "awaiting_confirmation", saved: false, preview })
+    } catch (err) {
+      return JSON.stringify({ error: errorMessage(err) })
+    }
+  }
+
+  private async executeWrite(auth: AuthContext, action: WriteAction): Promise<{ id: string }> {
+    switch (action.tool) {
+      case "add_member":
+        return this.members.create(auth, action.input)
+      case "create_group":
+        return this.groups.create(auth, action.input)
+      case "update_group":
+        return this.groups.update(auth, action.groupId, action.input)
+      case "log_session":
+        return this.attendance.logSession(auth, action.groupId, action.input)
+      case "create_care_request":
+        return this.careRequests.create(auth, action.input)
+      case "add_note":
+        // The service enforces tag scope and body length.
+        return this.pastoralNotes.create(auth, action.memberId, action.body, "telegram")
+    }
+  }
+
+  private async visibleMembers(auth: AuthContext) {
+    const scope = await this.scope.expandedScope(auth)
+    return (await this.members.orgMembersWithTags(auth.orgId)).filter((m) => this.scope.memberVisible(scope, m.tags))
   }
 
   private get careRequests(): CareRequestsService {
@@ -151,7 +258,8 @@ export class TelegramAgentService {
     }
   }
 
-  // Tool-call entry point; exposed for unit tests.
+  // Read tools only: writes go through stageWrite and resolveConfirmation.
+  // Exposed for unit tests.
   async dispatchTool(auth: AuthContext, name: string, argsJson: string): Promise<string> {
     try {
       this.requireToolPermission(auth, name)
@@ -168,62 +276,12 @@ export class TelegramAgentService {
           }
           return JSON.stringify(await this.members.list(auth, nameOrId))
         }
-        case "add_member":
-          return JSON.stringify(
-            await this.members.create(auth, {
-              name: args.name as string,
-              email: (args.email as string) ?? "",
-              phone: (args.phone as string) ?? "",
-              tags: (args.tags as string[]) ?? [],
-              status: (args.status as "active" | "newcomer" | "inactive" | "moved") ?? "active",
-              address: "",
-              occupation: "",
-              notes: "",
-              photoUrl: "",
-            }),
-          )
         case "list_groups":
           return JSON.stringify(await this.groups.list(auth))
         case "list_sessions": {
           const groupId = args.group_id as string
           await this.groups.requireVisibleGroup(auth, groupId)
           return JSON.stringify(await this.groups.sessionsForGroup(groupId))
-        }
-        case "create_group":
-          return JSON.stringify(
-            await this.groups.create(auth, {
-              name: args.name as string,
-              leaderId: args.leader_id as string,
-              scopeTag: args.scope_tag as string,
-              memberIds: (args.member_ids as string[]) ?? [],
-              schedule: (args.schedule as string) ?? "",
-              location: (args.location as string) ?? "",
-            }),
-          )
-        case "update_group": {
-          const groupId = args.group_id as string
-          return JSON.stringify(
-            await this.groups.update(auth, groupId, {
-              ...(args.name !== undefined ? { name: args.name as string } : {}),
-              ...(args.leader_id !== undefined ? { leaderId: args.leader_id as string } : {}),
-              ...(args.scope_tag !== undefined ? { scopeTag: args.scope_tag as string } : {}),
-              ...(args.member_ids !== undefined ? { memberIds: args.member_ids as string[] } : {}),
-              ...(args.schedule !== undefined ? { schedule: args.schedule as string } : {}),
-              ...(args.location !== undefined ? { location: args.location as string } : {}),
-            }),
-          )
-        }
-        case "log_session": {
-          const groupId = args.group_id as string
-          const excusedArg = Array.isArray(args.excused) ? (args.excused as Record<string, unknown>[]) : []
-          const input = parseArgs(sessionCreateSchema, {
-            date: args.date,
-            topic: (args.topic as string) ?? "",
-            presentIds: (args.present_member_ids as string[]) ?? [],
-            excused: excusedArg.map((e) => ({ memberId: e?.member_id, reason: e?.reason ?? "" })),
-            prayerNotes: "",
-          })
-          return JSON.stringify(await this.attendance.logSession(auth, groupId, input))
         }
         case "get_absence_report":
           return JSON.stringify(await this.absenceReport(auth, args.group_id as string | undefined))
@@ -244,27 +302,11 @@ export class TelegramAgentService {
             requests: rows.slice(0, CARE_LIST_LIMIT).map(careSummary),
           })
         }
-        case "create_care_request": {
-          const input = parseArgs(careRequestCreateSchema, {
-            memberId: args.member_id,
-            type: args.type,
-            body: args.body,
-            ...(args.due_at ? { dueAt: args.due_at } : {}),
-          })
-          return JSON.stringify(careSummary(await this.careRequests.create(auth, input)))
-        }
-        case "add_note": {
-          const input = parseArgs(addNoteArgsSchema, args)
-          // The service enforces tag scope and body length.
-          const note = await this.pastoralNotes.create(auth, input.member_id, input.body, "telegram")
-          // The body is not echoed back: the model already has it.
-          return JSON.stringify({ id: note.id, memberId: note.memberId, createdAt: note.createdAt })
-        }
         default:
           return JSON.stringify({ error: `Unknown tool ${name}` })
       }
     } catch (err) {
-      return JSON.stringify({ error: err instanceof Error ? err.message : String(err) })
+      return JSON.stringify({ error: errorMessage(err) })
     }
   }
 
@@ -273,12 +315,7 @@ export class TelegramAgentService {
   // bot and the dashboard always flag the same people.
   private async absenceReport(auth: AuthContext, groupId?: string) {
     if (groupId) await this.groups.requireVisibleGroup(auth, groupId)
-    const scope = await this.scope.expandedScope(auth)
-    const visibleIds = new Set(
-      (await this.members.orgMembersWithTags(auth.orgId))
-        .filter((m) => this.scope.memberVisible(scope, m.tags))
-        .map((m) => m.id),
-    )
+    const visibleIds = new Set((await this.visibleMembers(auth)).map((m) => m.id))
     const groups = (await this.groups.list(auth)).filter((g) => !groupId || g.id === groupId)
     const sessionsByGroup = new Map<string, SessionResponse[]>(
       await Promise.all(groups.map(async (g) => [g.id, await this.groups.sessionsForGroup(g.id)] as const)),
@@ -298,10 +335,7 @@ export class TelegramAgentService {
 
   // Same source and rule as the dashboard's upcoming birthdays.
   private async birthdays(auth: AuthContext, days: number) {
-    const scope = await this.scope.expandedScope(auth)
-    const visible = (await this.members.orgMembersWithTags(auth.orgId)).filter((m) =>
-      this.scope.memberVisible(scope, m.tags),
-    )
+    const visible = await this.visibleMembers(auth)
     const today = todayInZone()
     return {
       today,
@@ -325,15 +359,7 @@ const careListArgsSchema = z.object({
   overdue_only: z.boolean().optional(),
 })
 
-// Validation failures go back to the model as a readable error string.
-const addNoteArgsSchema = z.object({ member_id: z.string().uuid(), body: z.string() })
-
-function parseArgs<T extends z.ZodTypeAny>(schema: T, value: unknown): z.output<T> {
-  const parsed = schema.safeParse(value)
-  if (parsed.success) return parsed.data
-  const issues = parsed.error.issues.map((i) => `${i.path.join(".") || "arguments"}: ${i.message}`)
-  throw new Error(`invalid arguments: ${issues.join("; ")}`)
-}
+const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 export function clampDays(value: unknown): number {
   const n = typeof value === "string" ? Number(value) : value
