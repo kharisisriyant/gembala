@@ -472,7 +472,8 @@ export type EventResponse = {
 // Bookings
 // ---------------------------------------------------------------------------
 
-export const bookingStatusSchema = z.enum(["confirmed", "cancelled"])
+// pending = a request waiting for approval. Only confirmed bookings hold the slot.
+export const bookingStatusSchema = z.enum(["pending", "confirmed", "rejected", "cancelled"])
 export type BookingStatus = z.infer<typeof bookingStatusSchema>
 
 export const bookingCreateSchema = z
@@ -498,6 +499,8 @@ export const bookingUpdateSchema = z.object({
   borrowerName: z.string().max(100).optional(),
   borrowerContact: z.string().max(100).optional(),
   notes: z.string().max(2000).optional(),
+  // Reason shown to the requester; stored only together with an approval or rejection.
+  decisionNote: z.string().trim().max(500).optional(),
 })
 export type BookingUpdateInput = z.infer<typeof bookingUpdateSchema>
 
@@ -522,6 +525,9 @@ export type BookingResponse = {
   borrowerName: string
   borrowerContact: string
   notes: string
+  // Who entered the booking, and so may change it. Null for event bookings.
+  createdBy: { id: string; name: string } | null
+  decisionNote: string
 }
 
 // ---------------------------------------------------------------------------

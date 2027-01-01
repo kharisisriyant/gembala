@@ -3,6 +3,10 @@
 Date: 2026-12-12
 Status: proposed (design agreed in grilling session; nothing built)
 
+> **Update 2027-01-01:** decisions 1 and 4 are superseded. Users with
+> `bookings:create` can now request bookings, and `bookings:update` approves
+> them. See "State machines" in `apps/api/architecture.md`.
+
 ## Goal
 
 Let staff lend church assets (the van, a projector, a sound system) with the

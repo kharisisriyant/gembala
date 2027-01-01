@@ -10,11 +10,12 @@ import { EventsService } from "./events.service"
 class EventCreateDto extends createZodDto(eventCreateSchema) {}
 class EventUpdateDto extends createZodDto(eventUpdateSchema) {}
 
-// Choosing rooms or assets for an event books them, which needs its own permission.
+// Choosing rooms or assets for an event books them without approval, so it takes
+// an approver; bookings:create alone only requests.
 function assertCanBook(auth: AuthContext, resources: unknown[] | undefined): void {
   if (!resources || resources.length === 0) return
-  if (auth.isSystemAdmin || auth.permissions.has("bookings:create")) return
-  throw new ForbiddenException("missing permission: bookings:create")
+  if (auth.isSystemAdmin || auth.permissions.has("bookings:update")) return
+  throw new ForbiddenException("missing permission: bookings:update")
 }
 
 @ApiTags("Events")
@@ -45,7 +46,7 @@ export class EventsController {
   @ApiOperation({ summary: "Create an event, optionally booking rooms and assets" })
   @ApiCreatedResponse({ type: EventResponseDto })
   @ApiNotFoundResponse({ description: "Room or asset not found" })
-  @ApiForbiddenResponse({ description: "Booking resources needs the bookings:create permission" })
+  @ApiForbiddenResponse({ description: "Booking resources needs the bookings:update permission" })
   @ApiConflictResponse({ description: "A room or asset is inactive or already booked for that time" })
   @RequirePermission("events", "create")
   @Post()
@@ -57,7 +58,7 @@ export class EventsController {
   @ApiOperation({ summary: "Update an event" })
   @ApiOkResponse({ type: EventResponseDto })
   @ApiNotFoundResponse({ description: "Event, room or asset not found" })
-  @ApiForbiddenResponse({ description: "Changing resources needs the bookings:create permission" })
+  @ApiForbiddenResponse({ description: "Changing resources needs the bookings:update permission" })
   @ApiConflictResponse({ description: "A room or asset is inactive or already booked, or end is not after start" })
   @RequirePermission("events", "update")
   @Patch(":id")

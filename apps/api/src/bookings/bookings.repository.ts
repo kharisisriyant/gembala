@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common"
 import { and, eq, gt, inArray, lt, ne, sql } from "drizzle-orm"
 import type { BookingListQuery, BookingResourceRef } from "@gembala/shared"
 import { InjectDb, type Db, type Tx } from "../db/drizzle.module"
-import { assets, bookings, members, rooms } from "../db/schema"
+import { assets, bookings, members, rooms, users } from "../db/schema"
 
 export type BookingInsert = typeof bookings.$inferInsert
 export type BookingPatch = Partial<typeof bookings.$inferInsert>
@@ -10,6 +10,7 @@ export type BookingWithResource = {
   booking: typeof bookings.$inferSelect
   room: typeof rooms.$inferSelect | null
   asset: typeof assets.$inferSelect | null
+  creator: { id: string; name: string } | null
 }
 
 const resourceColumn = (ref: BookingResourceRef) => (ref.type === "room" ? bookings.roomId : bookings.assetId)
@@ -20,10 +21,11 @@ export class BookingsRepository {
 
   private selectWithResource(tx: Db | Tx) {
     return tx
-      .select({ booking: bookings, room: rooms, asset: assets })
+      .select({ booking: bookings, room: rooms, asset: assets, creator: { id: users.id, name: users.name } })
       .from(bookings)
       .leftJoin(rooms, eq(rooms.id, bookings.roomId))
       .leftJoin(assets, eq(assets.id, bookings.assetId))
+      .leftJoin(users, eq(users.id, bookings.createdBy))
   }
 
   async findRoomInOrg(orgId: string, id: string, tx: Db | Tx = this.db) {
@@ -77,7 +79,8 @@ export class BookingsRepository {
   }
 
   // The confirmed booking that overlaps the range on the same resource, if any.
-  // Only used to word the 409; the exclusion constraint is what enforces it.
+  // Words the 409 and turns away requests for a taken slot; the exclusion
+  // constraint is what enforces it.
   async findConflict(
     orgId: string,
     ref: BookingResourceRef,
@@ -125,6 +128,26 @@ export class BookingsRepository {
       .update(bookings)
       .set(patch)
       .where(and(eq(bookings.id, id), eq(bookings.orgId, orgId)))
+      .returning()
+    return row
+  }
+
+  // Writes only if the booking still has the status, purpose and times the caller
+  // read, so an approval and a requester's edit cannot silently overtake each other.
+  async updateUnchanged(current: BookingWithResource["booking"], patch: BookingPatch, tx: Db | Tx = this.db) {
+    const [row] = await tx
+      .update(bookings)
+      .set(patch)
+      .where(
+        and(
+          eq(bookings.id, current.id),
+          eq(bookings.orgId, current.orgId),
+          eq(bookings.status, current.status),
+          eq(bookings.title, current.title),
+          eq(bookings.startAt, current.startAt),
+          eq(bookings.endAt, current.endAt),
+        ),
+      )
       .returning()
     return row
   }

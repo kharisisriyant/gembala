@@ -1,4 +1,4 @@
-import type { CareRequestStatus, InviteResponse } from "./schemas.js"
+import type { BookingStatus, CareRequestStatus, InviteResponse } from "./schemas.js"
 
 // Single source of truth for entity lifecycles. The API guards transitions with
 // these tables and the web hides actions with the same ones, so a button can
@@ -14,6 +14,16 @@ export const canTransition = <S extends string>(lifecycle: Lifecycle<S>, from: S
 export const careRequestLifecycle: Lifecycle<CareRequestStatus> = {
   open: ["closed"],
   closed: ["open"],
+}
+
+// Moves into confirmed and rejected are reserved for approvers (bookings:update);
+// the API also sends a requester's confirmed or rejected booking back to pending
+// when they change it.
+export const bookingLifecycle: Lifecycle<BookingStatus> = {
+  pending: ["confirmed", "rejected", "cancelled"],
+  confirmed: ["pending", "cancelled"],
+  rejected: ["pending", "confirmed"],
+  cancelled: ["pending", "confirmed"],
 }
 
 export type InviteStatus = InviteResponse["status"]

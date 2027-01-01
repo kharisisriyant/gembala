@@ -290,6 +290,7 @@ lifecycle there, not inline.
 | --- | --- | --- | --- |
 | Care request | `open` ⇄ `closed` | stored, guarded | `careRequestLifecycle`; editing only while open; close/reopen set/clear `closedAt`, `closedByUserId`, `closeNote`. `overdue` is derived: open and `dueAt` before today (Asia/Jakarta) |
 | Weekly digest (per user, week) | `pending` → `sent` / `failed` | stored in `digest_log` | unique `(user_id, week_start)`; `DigestRepository.claim` retakes `failed` and stale `pending` rows, so the Monday 07:00 and 09:00 runs never double-send |
+| Booking | `pending` → `confirmed` / `rejected`; `cancelled` | stored, guarded | `bookingLifecycle`. Without `bookings:update` a new booking is `pending`, only its creator may change it, and changing the purpose or times of a confirmed one (or anything on a rejected one) returns it to `pending`. Approvers (`bookings:update`) skip approval and may change any booking. Only `confirmed` holds the slot (exclusion constraint). Booking resources through an event needs `bookings:update` |
 | Invite | `pending` → `accepted` / `revoked` / `expired` | derived from `acceptedAt`/`revokedAt`/`expiresAt` | `deriveInviteStatus`, `inviteLifecycle`; terminal states are final; revoke is atomic (`revokePending`) |
 | Course enrollment | `enrolled`, `completed`, `dropped` | stored, free (any → any) | `completedAt` is set on `completed` (kept if already set) and cleared otherwise |
 | Pipeline stage | per `journey_stages` rule | derived, never stored | `journey/pipeline.ts` computes from milestones, enrollments, assessments |

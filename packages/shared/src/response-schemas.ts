@@ -287,11 +287,13 @@ export const bookingResponseSchema = z.object({
   title: z.string(),
   startAt: z.string().describe("ISO 8601 timestamp"),
   endAt: z.string().describe("ISO 8601 timestamp"),
-  status: z.enum(["confirmed", "cancelled"]),
+  status: z.enum(["pending", "confirmed", "rejected", "cancelled"]),
   memberId: z.string().uuid().nullable(),
   borrowerName: z.string(),
   borrowerContact: z.string(),
   notes: z.string(),
+  createdBy: idName.nullable().describe("Who entered the booking; null when it belongs to an event"),
+  decisionNote: z.string().describe("Reason given when the request was approved or rejected"),
 }) satisfies z.ZodType<BookingResponse>
 
 export const instanceTypeResponseSchema = z.object({

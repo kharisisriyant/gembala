@@ -4,6 +4,7 @@ import { bookingCreateSchema, bookingListQuerySchema, bookingUpdateSchema, type 
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -41,28 +42,39 @@ export class BookingsController {
     return this.bookings.detail(auth.orgId, id)
   }
 
-  @ApiOperation({ summary: "Book a room or an asset without an event" })
+  @ApiOperation({
+    summary: "Book a room or an asset, or request it when approval is needed",
+    description: "Confirmed at once for callers with `bookings:update`; otherwise created as `pending`.",
+  })
   @ApiCreatedResponse({ type: BookingResponseDto })
   @ApiNotFoundResponse({ description: "Room, asset or member not found" })
   @ApiConflictResponse({ description: "Resource is inactive or already booked at that time" })
   @RequirePermission("bookings", "create")
   @Post()
   create(@CurrentAuth() auth: AuthContext, @Body() dto: BookingCreateDto): Promise<BookingResponse> {
-    return this.bookings.create(auth.orgId, auth.userId, dto)
+    return this.bookings.create(auth, dto)
   }
 
-  @ApiOperation({ summary: "Update or cancel a booking" })
+  @ApiOperation({
+    summary: "Update, cancel, approve or reject a booking",
+    description:
+      "Callers with `bookings:update` may change any booking and approve or reject requests. " +
+      "Others may change only bookings they entered; changing the purpose or times of a confirmed one sends it back to `pending`.",
+  })
   @ApiOkResponse({ type: BookingResponseDto })
   @ApiNotFoundResponse({ description: "Booking or member not found" })
-  @ApiConflictResponse({ description: "Already booked at that time, or the booking follows its event" })
-  @RequirePermission("bookings", "update")
+  @ApiForbiddenResponse({ description: "Not your booking, or approving without `bookings:update`" })
+  @ApiConflictResponse({
+    description: "Already booked at that time, resource inactive, status change not allowed, or the booking follows its event",
+  })
+  @RequirePermission("bookings", "read")
   @Patch(":id")
   update(
     @CurrentAuth() auth: AuthContext,
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: BookingUpdateDto,
   ): Promise<BookingResponse> {
-    return this.bookings.update(auth.orgId, id, dto)
+    return this.bookings.update(auth, id, dto)
   }
 
   @ApiOperation({ summary: "Delete a booking" })

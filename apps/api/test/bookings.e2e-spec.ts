@@ -1,4 +1,4 @@
-import { createTestApp, registerOrg, type TestApp } from "./test-app"
+import { addLeader, createTestApp, registerOrg, type TestApp } from "./test-app"
 
 describe("Booking overlap (e2e)", () => {
   let t: TestApp
@@ -48,5 +48,55 @@ describe("Booking overlap (e2e)", () => {
   it("does not book another church's room", async () => {
     const other = await registerOrg(t, "Other Church", "admin@other.test")
     await post("/bookings", booking("18:00", "19:00"), other).expect(404)
+  })
+
+  describe("approval", () => {
+    let ana: string
+    let ben: string
+    const patch = (id: string, body: object, token: string) =>
+      t.http().patch(`/api/bookings/${id}`).auth(token, { type: "bearer" }).send(body)
+
+    beforeAll(async () => {
+      ana = await addLeader(t, admin, "ana@booking.test", ["members"])
+      ben = await addLeader(t, admin, "ben@booking.test", ["members"])
+    })
+
+    it("holds a leader's request until an admin approves it", async () => {
+      const { body } = await post("/bookings", booking("20:00", "21:00"), ana).expect(201)
+      expect(body.status).toBe("pending")
+      expect(body.createdBy.name).toBe("Leader")
+
+      await patch(body.id, { status: "confirmed" }, ana).expect(403)
+      const approved = await patch(body.id, { status: "confirmed" }, admin).expect(200)
+      expect(approved.body.status).toBe("confirmed")
+      await post("/bookings", booking("20:00", "21:00"), ben).expect(409)
+    })
+
+    it("lets everyone see a booking but only its owner or an approver change it", async () => {
+      const { body } = await post("/bookings", booking("06:00", "07:00"), ana).expect(201)
+      const seen = await t.http().get("/api/bookings").auth(ben, { type: "bearer" }).expect(200)
+      expect(seen.body.map((b: { id: string }) => b.id)).toContain(body.id)
+
+      await patch(body.id, { notes: "mine" }, ben).expect(403)
+      await patch(body.id, { notes: "projector" }, ana).expect(200)
+      await patch(body.id, { notes: "by admin" }, admin).expect(200)
+      await t.http().delete(`/api/bookings/${body.id}`).auth(ana, { type: "bearer" }).expect(403)
+    })
+
+    it("accepts competing requests and confirms only one", async () => {
+      const first = (await post("/bookings", booking("04:00", "05:00"), ana).expect(201)).body
+      const second = (await post("/bookings", booking("04:30", "05:30"), ben).expect(201)).body
+      await patch(first.id, { status: "confirmed" }, admin).expect(200)
+      await patch(second.id, { status: "confirmed" }, admin).expect(409)
+      const rejected = await patch(second.id, { status: "rejected", decisionNote: "Taken" }, admin).expect(200)
+      expect(rejected.body).toMatchObject({ status: "rejected", decisionNote: "Taken" })
+    })
+
+    it("asks for approval again when the owner moves a confirmed booking", async () => {
+      const { body } = await post("/bookings", booking("02:00", "03:00"), ana).expect(201)
+      await patch(body.id, { status: "confirmed" }, admin).expect(200)
+      const moved = await patch(body.id, { endAt: "2027-01-10T03:30:00Z" }, ana).expect(200)
+      expect(moved.body.status).toBe("pending")
+    })
   })
 })
