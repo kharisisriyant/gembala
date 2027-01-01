@@ -42,7 +42,11 @@
     "forbidden": "You don't have permission to do that.",
     "notFound": "It may have been deleted. Refresh and try again.",
     "requestAlreadyOpen": "The request is already open.",
-    "requestAlreadyClosed": "The request is already closed."
+    "requestAlreadyClosed": "The request is already closed.",
+    "bookingNotYours": "You can only change your own bookings.",
+    "bookingApproverOnly": "Only an approver can approve or reject a booking.",
+    "bookingStatusMove": "This booking's status has changed. Refresh and try again.",
+    "bookingChanged": "This booking was just changed. Refresh and try again."
   },
   "zod": {
     "required": "Required",

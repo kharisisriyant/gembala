@@ -26,12 +26,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useAuth } from "@/lib/auth"
 import { useAssets, useCreateBooking, useMembers, useRooms } from "@/lib/queries"
 
 const NO_MEMBER = "__none__"
 
 export function AddBookingDialog() {
   const { t } = useTranslation("bookings")
+  const { me, hasPermission } = useAuth()
+  // Without approval rights this is a request, usually for oneself.
+  const needsApproval = !hasPermission("bookings", "update")
+  const ownName = needsApproval ? (me?.user.name ?? "") : ""
   const { data: rooms = [] } = useRooms()
   const { data: assets = [] } = useAssets()
   const { data: members = [] } = useMembers()
@@ -42,7 +47,7 @@ export function AddBookingDialog() {
   const [startAt, setStartAt] = useState("")
   const [endAt, setEndAt] = useState("")
   const [memberId, setMemberId] = useState(NO_MEMBER)
-  const [borrowerName, setBorrowerName] = useState("")
+  const [borrowerName, setBorrowerName] = useState(ownName)
   const [borrowerContact, setBorrowerContact] = useState("")
   const [notes, setNotes] = useState("")
 
@@ -52,7 +57,7 @@ export function AddBookingDialog() {
     setStartAt("")
     setEndAt("")
     setMemberId(NO_MEMBER)
-    setBorrowerName("")
+    setBorrowerName(ownName)
     setBorrowerContact("")
     setNotes("")
   }
@@ -79,7 +84,7 @@ export function AddBookingDialog() {
         borrowerContact,
         notes,
       })
-      toast.success(t("add.success", { title }))
+      toast.success(t(needsApproval ? "add.requestSuccess" : "add.success", { title }))
       reset()
       setOpen(false)
     } catch (err) {
@@ -93,13 +98,13 @@ export function AddBookingDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <Plus className="size-4" /> {t("add.trigger")}
+          <Plus className="size-4" /> {t(needsApproval ? "add.requestTrigger" : "add.trigger")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t("add.title")}</DialogTitle>
-          <DialogDescription>{t("add.description")}</DialogDescription>
+          <DialogTitle>{t(needsApproval ? "add.requestTitle" : "add.title")}</DialogTitle>
+          <DialogDescription>{t(needsApproval ? "add.requestDescription" : "add.description")}</DialogDescription>
         </DialogHeader>
         <div className="max-h-[60vh] space-y-4 overflow-y-auto py-2">
           <div className="grid gap-2">
@@ -201,7 +206,7 @@ export function AddBookingDialog() {
             <Button variant="outline">{t("common:actions.cancel")}</Button>
           </DialogClose>
           <Button onClick={save} disabled={!ready || createBooking.isPending}>
-            {createBooking.isPending ? t("add.adding") : t("add.submit")}
+            {createBooking.isPending ? t("add.adding") : t(needsApproval ? "add.requestSubmit" : "add.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

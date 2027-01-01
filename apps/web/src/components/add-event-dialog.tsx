@@ -25,7 +25,7 @@ import { useCreateEvent } from "@/lib/queries"
 
 export function AddEventDialog() {
   const { t } = useTranslation("events")
-  const canBook = useAuth().hasPermission("bookings", "create")
+  const canBook = useAuth().hasPermission("bookings", "update")
   const createEvent = useCreateEvent()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState("")

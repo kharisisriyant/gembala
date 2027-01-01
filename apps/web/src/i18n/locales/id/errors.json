@@ -42,7 +42,11 @@
     "forbidden": "Anda tidak memiliki izin untuk melakukan ini.",
     "notFound": "Data mungkin sudah dihapus. Muat ulang lalu coba lagi.",
     "requestAlreadyOpen": "Permintaan ini sudah terbuka.",
-    "requestAlreadyClosed": "Permintaan ini sudah selesai."
+    "requestAlreadyClosed": "Permintaan ini sudah selesai.",
+    "bookingNotYours": "Anda hanya dapat mengubah pemesanan Anda sendiri.",
+    "bookingApproverOnly": "Hanya pemberi persetujuan yang dapat menyetujui atau menolak pemesanan.",
+    "bookingStatusMove": "Status pemesanan ini sudah berubah. Muat ulang dan coba lagi.",
+    "bookingChanged": "Pemesanan ini baru saja diubah. Muat ulang dan coba lagi."
   },
   "zod": {
     "required": "Wajib diisi",

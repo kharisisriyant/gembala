@@ -5,7 +5,9 @@
     "all": "Semua sumber daya",
     "rooms": "Ruangan",
     "assets": "Aset",
-    "showCancelled": "Tampilkan yang dibatalkan"
+    "showClosed": "Tampilkan yang ditolak dan dibatalkan",
+    "mine": "Pemesanan saya",
+    "pending": "Menunggu persetujuan"
   },
   "table": {
     "resource": "Sumber daya",
@@ -19,7 +21,9 @@
     "asset": "Aset"
   },
   "status": {
+    "pending": "Menunggu persetujuan",
     "confirmed": "Terkonfirmasi",
+    "rejected": "Ditolak",
     "cancelled": "Dibatalkan"
   },
   "forEvent": "Untuk sebuah acara",
@@ -27,14 +31,21 @@
   "menu": {
     "cancel": "Batalkan pemesanan",
     "restore": "Pulihkan pemesanan",
-    "delete": "Hapus pemesanan"
+    "delete": "Hapus pemesanan",
+    "open": "Tindakan untuk {{title}}",
+    "approve": "Setujui",
+    "reject": "Tolak",
+    "edit": "Ubah pemesanan",
+    "requestAgain": "Ajukan lagi"
   },
   "toast": {
     "cancelled": "Pemesanan dibatalkan",
     "restored": "Pemesanan dipulihkan",
     "removed": "Pemesanan dihapus",
     "updateError": "Pemesanan tidak dapat diperbarui",
-    "deleteError": "Pemesanan tidak dapat dihapus"
+    "deleteError": "Pemesanan tidak dapat dihapus",
+    "approved": "Pemesanan disetujui",
+    "requestedAgain": "Dikirim untuk persetujuan"
   },
   "add": {
     "trigger": "Pemesanan baru",
@@ -58,6 +69,28 @@
     "adding": "Memesan…",
     "submit": "Pesan",
     "success": "{{title}} dipesan",
-    "error": "Pemesanan tidak dapat dibuat"
+    "error": "Pemesanan tidak dapat dibuat",
+    "requestTrigger": "Ajukan pemesanan",
+    "requestTitle": "Ajukan pemesanan",
+    "requestDescription": "Ruangan atau aset baru menjadi milik Anda setelah disetujui.",
+    "requestSubmit": "Kirim permintaan",
+    "requestSuccess": "{{title}} dikirim untuk persetujuan"
+  },
+  "enteredBy": "Dibuat oleh {{name}}",
+  "edit": {
+    "title": "Ubah pemesanan",
+    "description": "Ubah detail pemesanan ini.",
+    "reapproval": "Mengubah keperluan atau waktu akan mengirim pemesanan ini untuk disetujui lagi, dan slotnya dilepas sampai disetujui.",
+    "resubmit": "Menyimpan akan mengajukan permintaan ini lagi.",
+    "success": "{{title}} diperbarui",
+    "error": "Pemesanan tidak dapat diperbarui"
+  },
+  "reject": {
+    "title": "Tolak pemesanan",
+    "description": "Tolak “{{title}}”?",
+    "reasonLabel": "Alasan (opsional)",
+    "reasonPlaceholder": "Ditampilkan kepada pemohon",
+    "submit": "Tolak",
+    "success": "Pemesanan ditolak"
   }
 }

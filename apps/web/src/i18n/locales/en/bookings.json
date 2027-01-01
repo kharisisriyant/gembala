@@ -5,7 +5,9 @@
     "all": "All resources",
     "rooms": "Rooms",
     "assets": "Assets",
-    "showCancelled": "Show cancelled"
+    "showClosed": "Show rejected and cancelled",
+    "mine": "My bookings",
+    "pending": "Waiting for approval"
   },
   "table": {
     "resource": "Resource",
@@ -19,7 +21,9 @@
     "asset": "Asset"
   },
   "status": {
+    "pending": "Waiting for approval",
     "confirmed": "Confirmed",
+    "rejected": "Rejected",
     "cancelled": "Cancelled"
   },
   "forEvent": "For an event",
@@ -27,14 +31,21 @@
   "menu": {
     "cancel": "Cancel booking",
     "restore": "Restore booking",
-    "delete": "Delete booking"
+    "delete": "Delete booking",
+    "open": "Actions for {{title}}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "edit": "Edit booking",
+    "requestAgain": "Request again"
   },
   "toast": {
     "cancelled": "Booking cancelled",
     "restored": "Booking restored",
     "removed": "Booking deleted",
     "updateError": "Could not update booking",
-    "deleteError": "Could not delete booking"
+    "deleteError": "Could not delete booking",
+    "approved": "Booking approved",
+    "requestedAgain": "Sent for approval"
   },
   "add": {
     "trigger": "New booking",
@@ -58,6 +69,28 @@
     "adding": "Booking…",
     "submit": "Book",
     "success": "{{title}} booked",
-    "error": "Could not create booking"
+    "error": "Could not create booking",
+    "requestTrigger": "Request booking",
+    "requestTitle": "Request a booking",
+    "requestDescription": "An approver has to confirm it before the room or asset is yours.",
+    "requestSubmit": "Send request",
+    "requestSuccess": "{{title}} sent for approval"
+  },
+  "enteredBy": "Entered by {{name}}",
+  "edit": {
+    "title": "Edit booking",
+    "description": "Change the details of this booking.",
+    "reapproval": "Changing the purpose or times sends this booking back for approval, and its slot is released until then.",
+    "resubmit": "Saving sends this request for approval again.",
+    "success": "{{title}} updated",
+    "error": "Could not update booking"
+  },
+  "reject": {
+    "title": "Reject booking",
+    "description": "Reject “{{title}}”?",
+    "reasonLabel": "Reason (optional)",
+    "reasonPlaceholder": "Shown to the person who asked",
+    "submit": "Reject",
+    "success": "Booking rejected"
   }
 }

@@ -33,7 +33,7 @@ export function EditEventDialog({
   trigger: React.ReactNode
 }) {
   const { t } = useTranslation("events")
-  const canBook = useAuth().hasPermission("bookings", "create")
+  const canBook = useAuth().hasPermission("bookings", "update")
   const updateEvent = useUpdateEvent()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(event.title)
