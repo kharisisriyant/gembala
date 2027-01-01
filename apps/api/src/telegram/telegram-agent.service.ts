@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable } from "@nestjs/common"
 import { ModuleRef } from "@nestjs/core"
 import { z } from "zod"
 import {
+  APP_TIME_ZONE,
   careRequestCreateSchema,
   careRequestStatusSchema,
   careRequestTypeSchema,
@@ -51,6 +52,13 @@ If a tool returns an error saying a permission is missing, tell the user their r
 For ambiguous member or group names, list the matches and ask which one.
 Respond concisely. The user is a church leader messaging from Telegram.`
 
+// The model has no clock: without this it guesses what "today" or "last Friday" is.
+export function systemPrompt(now: Date = new Date()): string {
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: APP_TIME_ZONE, weekday: "long" }).format(now)
+  return `${SYSTEM_PROMPT}
+Today is ${weekday}, ${todayInZone(now)} (${APP_TIME_ZONE}). Work out relative dates like "today", "kemarin" or "last Friday" from this.`
+}
+
 // Permission each tool needs: the same one its HTTP route requires. A tool
 // missing from this table is refused, so a new tool can't skip the check.
 const TOOL_PERMISSIONS: Record<string, [PermissionResource, PermissionAction] | undefined> = {
@@ -93,7 +101,7 @@ export class TelegramAgentService {
   async processMessage(auth: AuthContext, chatId: string, userText: string): Promise<string> {
     const history = this.history.get(chatId) ?? []
     const messages: ChatMessage[] = [
-      { role: "system", content: SYSTEM_PROMPT },
+      { role: "system", content: systemPrompt() },
       ...history.map((h): ChatMessage => ({ role: h.role, content: h.content })),
       { role: "user", content: userText },
     ]

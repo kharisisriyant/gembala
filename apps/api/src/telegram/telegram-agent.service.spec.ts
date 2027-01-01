@@ -1,6 +1,6 @@
 import { NotFoundException } from "@nestjs/common"
 import { addDays, todayInZone } from "@gembala/shared"
-import { TelegramAgentService, clampDays } from "./telegram-agent.service"
+import { TelegramAgentService, clampDays, systemPrompt } from "./telegram-agent.service"
 import { TELEGRAM_TOOLS } from "./telegram-tools"
 import type { AuthContext } from "../authz/auth-context"
 
@@ -464,6 +464,15 @@ describe("TelegramAgentService.processMessage", () => {
     await agent.processMessage(auth, "chat-1", "again")
     const messages = gateway.complete.mock.calls[1][0].messages
     expect(messages.map((m: { role: string }) => m.role)).toEqual(["system", "user"])
+  })
+
+  it("tells the model today's date in the church's time zone, not UTC", async () => {
+    // 18:30 UTC on Friday is already Saturday in Jakarta.
+    expect(systemPrompt(new Date("2026-11-13T18:30:00Z"))).toContain("Today is Saturday, 2026-11-14 (Asia/Jakarta)")
+
+    gateway.complete.mockResolvedValue({ ok: true, message: { role: "assistant", content: "Hello" } })
+    await agent.processMessage(auth, "chat-1", "hi")
+    expect(gateway.complete.mock.calls[0][0].messages[0].content).toContain(todayInZone())
   })
 
   it("apologises when every model failed", async () => {
