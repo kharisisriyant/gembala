@@ -51,6 +51,24 @@ If a tool returns an error saying a permission is missing, tell the user their r
 For ambiguous member or group names, list the matches and ask which one.
 Respond concisely. The user is a church leader messaging from Telegram.`
 
+// Permission each tool needs: the same one its HTTP route requires. A tool
+// missing from this table is refused, so a new tool can't skip the check.
+const TOOL_PERMISSIONS: Record<string, [PermissionResource, PermissionAction] | undefined> = {
+  list_members: ["members", "read"],
+  get_member: ["members", "read"],
+  add_member: ["members", "create"],
+  list_groups: ["groups", "read"],
+  list_sessions: ["groups", "read"],
+  create_group: ["groups", "create"],
+  update_group: ["groups", "update"],
+  log_session: ["groups", "update"],
+  get_absence_report: ["groups", "read"],
+  get_birthdays: ["members", "read"],
+  list_care_requests: ["care_requests", "read"],
+  create_care_request: ["care_requests", "create"],
+  add_note: ["members", "update"],
+}
+
 const NOT_CONFIGURED_REPLY = "The AI assistant isn't configured yet."
 const FAILED_REPLY = "Sorry, something went wrong. Please try again."
 
@@ -116,8 +134,10 @@ export class TelegramAgentService {
   }
 
   // Same rule as PermissionsGuard on the HTTP routes these tools mirror.
-  private requirePermission(auth: AuthContext, resource: PermissionResource, action: PermissionAction): void {
-    const key = permissionKey(resource, action)
+  private requireToolPermission(auth: AuthContext, tool: string): void {
+    const required = Object.hasOwn(TOOL_PERMISSIONS, tool) ? TOOL_PERMISSIONS[tool] : undefined
+    if (!required) throw new ForbiddenException(`Unknown tool ${tool}`)
+    const key = permissionKey(...required)
     if (!auth.isSystemAdmin && !auth.permissions.has(key)) {
       throw new ForbiddenException(`missing permission: ${key}`)
     }
@@ -126,6 +146,7 @@ export class TelegramAgentService {
   // Tool-call entry point; exposed for unit tests.
   async dispatchTool(auth: AuthContext, name: string, argsJson: string): Promise<string> {
     try {
+      this.requireToolPermission(auth, name)
       const args = JSON.parse(argsJson || "{}") as Record<string, unknown>
       switch (name) {
         case "list_members":
@@ -197,13 +218,10 @@ export class TelegramAgentService {
           return JSON.stringify(await this.attendance.logSession(auth, groupId, input))
         }
         case "get_absence_report":
-          this.requirePermission(auth, "groups", "read")
           return JSON.stringify(await this.absenceReport(auth, args.group_id as string | undefined))
         case "get_birthdays":
-          this.requirePermission(auth, "members", "read")
           return JSON.stringify(await this.birthdays(auth, clampDays(args.days)))
         case "list_care_requests": {
-          this.requirePermission(auth, "care_requests", "read")
           const filters = parseArgs(careListArgsSchema, args)
           const rows = await this.careRequests.list(auth, {
             ...(filters.status !== "all" ? { status: filters.status } : {}),
@@ -219,7 +237,6 @@ export class TelegramAgentService {
           })
         }
         case "create_care_request": {
-          this.requirePermission(auth, "care_requests", "create")
           const input = parseArgs(careRequestCreateSchema, {
             memberId: args.member_id,
             type: args.type,
@@ -230,7 +247,7 @@ export class TelegramAgentService {
         }
         case "add_note": {
           const input = parseArgs(addNoteArgsSchema, args)
-          // The service enforces members:update, tag scope and body length.
+          // The service enforces tag scope and body length.
           const note = await this.pastoralNotes.create(auth, input.member_id, input.body, "telegram")
           // The body is not echoed back: the model already has it.
           return JSON.stringify({ id: note.id, memberId: note.memberId, createdAt: note.createdAt })

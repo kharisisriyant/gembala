@@ -28,6 +28,7 @@ function makeAuth(permissions: string[] = [], isSystemAdmin = false): AuthContex
 
 const leader = makeAuth([
   "members:read",
+  "members:update",
   "groups:read",
   "groups:update",
   "care_requests:read",
@@ -104,6 +105,45 @@ describe("TelegramAgentService.dispatchTool", () => {
       ]),
     )
     expect(TELEGRAM_TOOLS.map((t) => t.function.name)).toContain("add_note")
+  })
+
+  describe("permissions", () => {
+    it.each([
+      ["list_members", "members:read"],
+      ["get_member", "members:read"],
+      ["add_member", "members:create"],
+      ["list_groups", "groups:read"],
+      ["list_sessions", "groups:read"],
+      ["create_group", "groups:create"],
+      ["update_group", "groups:update"],
+      ["log_session", "groups:update"],
+      ["get_absence_report", "groups:read"],
+      ["get_birthdays", "members:read"],
+      ["list_care_requests", "care_requests:read"],
+      ["create_care_request", "care_requests:create"],
+      ["add_note", "members:update"],
+    ])("%s requires %s", async (tool, permission) => {
+      expect(await call(makeAuth(), tool)).toEqual({ error: `missing permission: ${permission}` })
+      // Mocks return nothing useful; only the absence of a permission error matters.
+      const allowed = (await agent.dispatchTool(makeAuth([permission]), tool, "{}")) ?? ""
+      expect(allowed).not.toMatch(/missing permission/)
+    })
+
+    it("covers every advertised tool", async () => {
+      for (const tool of TELEGRAM_TOOLS) {
+        expect(await call(makeAuth(), tool.function.name)).toEqual({ error: expect.stringMatching(/^missing permission: /) })
+      }
+    })
+
+    it("does not reach the service when the permission is missing", async () => {
+      await call(makeAuth(["members:read"]), "add_member", { name: "Budi", tags: ["youth"] })
+      expect(members.create).not.toHaveBeenCalled()
+    })
+
+    it("refuses unknown tools, even for a system admin", async () => {
+      expect(await call(makeAuth([], true), "drop_tables")).toEqual({ error: "Unknown tool drop_tables" })
+      expect(await call(makeAuth([], true), "constructor")).toEqual({ error: "Unknown tool constructor" })
+    })
   })
 
   describe("log_session", () => {
