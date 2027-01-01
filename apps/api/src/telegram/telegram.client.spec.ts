@@ -1,4 +1,4 @@
-import { clampTelegramText, escapeTelegramHtml, sendTelegramMessage, TELEGRAM_MAX_TEXT } from "./telegram.client"
+import { clampTelegramText, escapeTelegramHtml, sendTelegramMessage, splitTelegramText, TELEGRAM_MAX_TEXT } from "./telegram.client"
 
 const reply = (status: number, body: object) => jest.fn().mockResolvedValue({ ok: status < 400, status, statusText: "x", json: async () => body })
 
@@ -37,5 +37,20 @@ describe("text helpers", () => {
   it("clamps to the 4096 limit", () => {
     expect(clampTelegramText("x".repeat(5000)).length).toBe(TELEGRAM_MAX_TEXT)
     expect(clampTelegramText("short")).toBe("short")
+  })
+})
+
+describe("splitTelegramText", () => {
+  it("leaves short text alone and returns nothing for blank text", () => {
+    expect(splitTelegramText("short")).toEqual(["short"])
+    expect(splitTelegramText("  ")).toEqual([])
+  })
+  it("splits at line breaks, then spaces, then anywhere", () => {
+    expect(splitTelegramText("aaaaaa\nbb cc", 10)).toEqual(["aaaaaa", "bb cc"])
+    expect(splitTelegramText("aaaaaa bbbbbb", 10)).toEqual(["aaaaaa", "bbbbbb"])
+    expect(splitTelegramText("x".repeat(25), 10)).toEqual(["x".repeat(10), "x".repeat(10), "x".repeat(5)])
+  })
+  it("keeps emoji whole", () => {
+    expect(splitTelegramText(`${"x".repeat(9)}🙏🙏`, 10)).toEqual(["x".repeat(9), "🙏🙏"])
   })
 })

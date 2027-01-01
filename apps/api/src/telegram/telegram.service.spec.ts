@@ -133,6 +133,51 @@ describe("TelegramService", () => {
       expect(sent.at(-1)).toMatchObject({ chat_id: "42", text: "The AI assistant isn't configured yet." })
     })
 
+    describe("reply delivery", () => {
+      const respondWith = (...responses: { status: number; body?: object }[]) => {
+        global.fetch = jest.fn(async (_url: string, init: any) => {
+          sent.push(JSON.parse(init.body))
+          const { status, body } = responses.shift() ?? { status: 200 }
+          return { ok: status < 400, status, statusText: "x", json: async () => body ?? { ok: status < 400, result: { message_id: 1 } } }
+        }) as any
+      }
+      const ask = async (answer: string) => {
+        links.findActiveLinkByChatId.mockResolvedValue({ userId: "u1" } as any)
+        authContext.load.mockResolvedValue({ userId: "u1" } as any)
+        agent.processMessage.mockResolvedValue(answer)
+        await service.handleUpdate({ message: { text: "hello", chat: { id: 42, type: "private" } } })
+      }
+
+      it("resends as plain text when Telegram can't parse the Markdown", async () => {
+        respondWith({ status: 400, body: { ok: false, description: "can't parse entities" } })
+        await ask("snake_case")
+        expect(sent).toHaveLength(2)
+        expect(sent[0]).toMatchObject({ text: "snake_case", parse_mode: "Markdown" })
+        expect(sent[1].text).toBe("snake_case")
+        expect(sent[1]).not.toHaveProperty("parse_mode")
+      })
+
+      it("splits replies over the length limit", async () => {
+        respondWith()
+        await ask("x".repeat(5000))
+        expect(sent.map((m) => m.text.length)).toEqual([4096, 904])
+      })
+
+      it("waits out a short rate limit once", async () => {
+        respondWith({ status: 429, body: { ok: false, parameters: { retry_after: 0.01 } } })
+        await ask("hi")
+        expect(sent).toHaveLength(2)
+      })
+
+      it("logs a reply that can't be delivered, without retrying", async () => {
+        const warn = jest.spyOn((service as any).logger, "warn").mockImplementation()
+        respondWith({ status: 502, body: { ok: false, description: "Bad Gateway" } })
+        await ask("hi")
+        expect(sent).toHaveLength(1)
+        expect(warn).toHaveBeenCalledWith("reply to chat 42 failed: HTTP 502 Bad Gateway")
+      })
+    })
+
     it("ignores group chats (TG-11)", async () => {
       await service.handleUpdate({ message: { text: "/link ABCD1234", chat: { id: -5, type: "group" } } })
       expect(links.findActiveCodeByCode).not.toHaveBeenCalled()

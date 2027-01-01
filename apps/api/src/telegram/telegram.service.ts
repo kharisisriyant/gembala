@@ -2,13 +2,15 @@ import { Injectable, Logger, type OnModuleInit } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import { randomBytes } from "node:crypto"
 import type { TelegramLinkStatusResponse } from "@gembala/shared"
-import { sendTelegramMessage } from "./telegram.client"
+import { sendTelegramMessage, splitTelegramText, type TelegramSendResult } from "./telegram.client"
 import type { AuthContext } from "../authz/auth-context"
 import { AuthContextService } from "../authz/auth-context.service"
 import { TelegramAgentService } from "./telegram-agent.service"
 import { TelegramRepository } from "./telegram.repository"
 
 const CODE_TTL_MS = 10 * 60 * 1000
+const REPLY_MAX_RETRY_WAIT_MS = 10_000
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export type TelegramUpdate = {
   message?: {
@@ -214,14 +216,24 @@ export class TelegramService implements OnModuleInit {
 
   private async reply(chatId: string, text: string, opts?: { markdown?: boolean }): Promise<void> {
     if (!this.token) return
-    await fetch(`https://api.telegram.org/bot${this.token}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        ...(opts?.markdown ? { parse_mode: "Markdown" } : {}),
-      }),
-    })
+    for (const part of splitTelegramText(text)) {
+      let res = await this.sendReply(chatId, part, opts?.markdown)
+      // 400 usually means the model wrote Markdown Telegram can't parse; the words still matter.
+      if (!res.ok && res.status === 400 && opts?.markdown) res = await this.sendReply(chatId, part)
+      if (!res.ok) {
+        this.logger.warn(`reply to chat ${chatId} failed: HTTP ${res.status} ${res.description}`)
+        return
+      }
+    }
+  }
+
+  // Waits out one rate limit. Other failures are not retried: after a network
+  // error the message may already have arrived.
+  private async sendReply(chatId: string, text: string, markdown = false): Promise<TelegramSendResult> {
+    const message = { chatId, text, ...(markdown ? { parseMode: "Markdown" as const } : {}) }
+    const res = await sendTelegramMessage(this.token!, message)
+    if (res.ok || res.status !== 429 || (res.retryAfterMs ?? 0) > REPLY_MAX_RETRY_WAIT_MS) return res
+    await sleep(res.retryAfterMs ?? 1_000)
+    return sendTelegramMessage(this.token!, message)
   }
 }

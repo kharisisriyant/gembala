@@ -7,7 +7,7 @@ export const TELEGRAM_MAX_TEXT = 4096
 
 export async function sendTelegramMessage(
   token: string,
-  params: { chatId: string; text: string; parseMode?: "HTML"; buttonUrl?: string; buttonText?: string },
+  params: { chatId: string; text: string; parseMode?: "HTML" | "Markdown"; buttonUrl?: string; buttonText?: string },
 ): Promise<TelegramSendResult> {
   let res: Response
   try {
@@ -48,4 +48,26 @@ export const escapeTelegramHtml = (value: string) =>
 // on the raw HTML so a long body can never be rejected.
 export function clampTelegramText(text: string): string {
   return text.length <= TELEGRAM_MAX_TEXT ? text : `${text.slice(0, TELEGRAM_MAX_TEXT - 1)}…`
+}
+
+// Splits a long reply into messages Telegram accepts, at a line break or space
+// when there is one in the second half of the chunk. Nothing but the
+// whitespace at the cut is dropped.
+export function splitTelegramText(text: string, max: number = TELEGRAM_MAX_TEXT): string[] {
+  const parts: string[] = []
+  let rest = text.trim()
+  while (rest.length > max) {
+    const window = rest.slice(0, max + 1)
+    let cut = window.lastIndexOf("\n")
+    if (cut < max / 2) cut = window.lastIndexOf(" ")
+    if (cut < max / 2) {
+      cut = max
+      // Don't cut an emoji in half.
+      if (/[\uD800-\uDBFF]/.test(rest[cut - 1])) cut--
+    }
+    parts.push(rest.slice(0, cut).trimEnd())
+    rest = rest.slice(cut).trimStart()
+  }
+  if (rest) parts.push(rest)
+  return parts
 }
