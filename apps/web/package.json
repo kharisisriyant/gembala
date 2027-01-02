@@ -22,7 +22,7 @@
     "radix-ui": "^1.6.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-i18next": "^17.0.15",
+    "react-i18next": "^18.0.5",
     "react-router-dom": "^7.18.8",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.0"
